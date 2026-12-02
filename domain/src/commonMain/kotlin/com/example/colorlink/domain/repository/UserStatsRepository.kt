@@ -12,6 +12,10 @@ interface UserStatsRepository {
     suspend fun addCoins(delta: Int)
     suspend fun addHints(delta: Int)
     suspend fun spendCoins(amount: Int): Boolean
+    suspend fun selectDotSkin(id: String)
+    suspend fun unlockDotSkin(id: String)
+    suspend fun selectBoardTheme(id: String)
+    suspend fun unlockBoardTheme(id: String)
     suspend fun updateLastDailyHintEpochDay(epochDay: Long)
     suspend fun addClaimedPackBonus(packId: String)
     suspend fun updateLastPlayedDate(timestamp: Long)

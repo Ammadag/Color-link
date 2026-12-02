@@ -2,10 +2,12 @@ package com.example.colorlink.core.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -18,13 +20,15 @@ import com.example.colorlink.core.ui.theme.ColorLinkColors
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.sdp
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.DotSkin
 
 @Composable
 fun DotNode(
     color: DotColor,
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
-    dotSize: Dp = 32.sdp()
+    dotSize: Dp = 32.sdp(),
+    skin: DotSkin = DotSkin.CLASSIC
 ) {
     val colors = ColorLinkTheme.colors
     val composeColor = color.toComposeColor(colors)
@@ -43,20 +47,49 @@ fun DotNode(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Glow effect
-        Box(
-            modifier = Modifier
-                .fillMaxSize(1.4f)
-                .blur(8.sdp())
-                .background(composeColor.copy(alpha = 0.4f), CircleShape)
-        )
-
-        // Main dot
-        Box(
-            modifier = Modifier
-                .size(dotSize)
-                .background(composeColor, CircleShape)
-        )
+        when (skin) {
+            DotSkin.NEON_GLOW -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize(1.6f)
+                        .blur(10.sdp())
+                        .background(composeColor.copy(alpha = 0.6f), CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(dotSize)
+                        .border(2.sdp(), Color.White, CircleShape)
+                        .background(composeColor, CircleShape)
+                )
+            }
+            DotSkin.GEM -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize(1.4f)
+                        .blur(8.sdp())
+                        .background(composeColor.copy(alpha = 0.4f), RoundedCornerShape(4.sdp()))
+                )
+                Box(
+                    modifier = Modifier
+                        .size(dotSize)
+                        .graphicsLayer { rotationZ = 45f }
+                        .background(composeColor, RoundedCornerShape(4.sdp()))
+                )
+            }
+            DotSkin.CLASSIC -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize(1.4f)
+                        .blur(8.sdp())
+                        .background(composeColor.copy(alpha = 0.4f), CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(dotSize)
+                        .background(composeColor, CircleShape)
+                )
+            }
+        }
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.example.colorlink.domain.model.Economy
 import com.example.colorlink.domain.model.UserStats
@@ -22,6 +23,10 @@ class UserStatsRepositoryImpl(
         val streaks = intPreferencesKey("user_streaks")
         val coins = intPreferencesKey("user_coins")
         val linkIq = doublePreferencesKey("user_link_iq")
+        val selectedDotSkin = stringPreferencesKey("selected_dot_skin")
+        val unlockedDotSkins = stringSetPreferencesKey("unlocked_dot_skins")
+        val selectedBoardTheme = stringPreferencesKey("selected_board_theme")
+        val unlockedBoardThemes = stringSetPreferencesKey("unlocked_board_themes")
         val lastDailyHintEpochDay = longPreferencesKey("user_last_daily_hint_day")
         val claimedPackBonuses = stringSetPreferencesKey("user_claimed_pack_bonuses")
         val lastPlayedDate = longPreferencesKey("last_played_date")
@@ -33,6 +38,10 @@ class UserStatsRepositoryImpl(
             streaks = preferences[Keys.streaks] ?: 0,
             coins = preferences[Keys.coins] ?: 0,
             linkIq = preferences[Keys.linkIq] ?: 100.0,
+            selectedDotSkin = preferences[Keys.selectedDotSkin] ?: "classic",
+            unlockedDotSkins = preferences[Keys.unlockedDotSkins] ?: setOf("classic"),
+            selectedBoardTheme = preferences[Keys.selectedBoardTheme] ?: "classic",
+            unlockedBoardThemes = preferences[Keys.unlockedBoardThemes] ?: setOf("classic"),
             lastDailyHintEpochDay = preferences[Keys.lastDailyHintEpochDay],
             claimedPackBonuses = preferences[Keys.claimedPackBonuses] ?: emptySet(),
             lastPlayedDate = preferences[Keys.lastPlayedDate]
@@ -87,6 +96,34 @@ class UserStatsRepositoryImpl(
             }
         }
         return success
+    }
+
+    override suspend fun selectDotSkin(id: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.selectedDotSkin] = id
+        }
+    }
+
+    override suspend fun unlockDotSkin(id: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.unlockedDotSkins] ?: setOf("classic")
+            preferences[Keys.unlockedDotSkins] = current + id
+            preferences[Keys.selectedDotSkin] = id
+        }
+    }
+
+    override suspend fun selectBoardTheme(id: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.selectedBoardTheme] = id
+        }
+    }
+
+    override suspend fun unlockBoardTheme(id: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.unlockedBoardThemes] ?: setOf("classic")
+            preferences[Keys.unlockedBoardThemes] = current + id
+            preferences[Keys.selectedBoardTheme] = id
+        }
     }
 
     override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {

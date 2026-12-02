@@ -18,6 +18,8 @@ val domainModule = module {
     factory { AwardPackBonusUseCase(get(), get(), get()) }
     factory { BuyHintUseCase(get()) }
     factory { ClaimDailyHintUseCase(get(), get()) }
+    factory { BuySkinUseCase(get()) }
+    factory { BuyBoardThemeUseCase(get()) }
     factory { InterpolateCellsUseCase() }
     factory { GetSettingsUseCase(get()) }
     factory { GetLevelsWithProgressUseCase(get(), get()) }

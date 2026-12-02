@@ -17,10 +17,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
@@ -121,6 +123,63 @@ fun SettingsScreen(
                     enabled = state.settings.hapticsEnabled,
                     onToggle = { onIntent(SettingsIntent.ToggleHaptics(it)) }
                 )
+            }
+
+            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
+
+            // CUSTOMIZATION SECTION
+            SettingsSection(title = "CUSTOMIZATION") {
+                Text(
+                    text = "Dot Skins",
+                    style = ColorLinkTheme.typography.labelLg,
+                    color = ColorLinkTheme.colors.gameCyan,
+                    modifier = Modifier.padding(start = 10.sdp(), top = 8.sdp())
+                )
+                com.example.colorlink.domain.model.DotSkin.entries.forEachIndexed { index, skin ->
+                    val isSelected = state.selectedDotSkin == skin.id
+                    val isUnlocked = skin.id in state.unlockedDotSkins
+                    val labelText = when {
+                        isSelected -> "${skin.title} (Selected)"
+                        isUnlocked -> "${skin.title} (Select)"
+                        else -> "${skin.title} (${skin.priceCoins} coins)"
+                    }
+                    SettingsClickItem(
+                        icon = Icons.Default.Style,
+                        label = skin.title,
+                        value = labelText,
+                        onClick = { onIntent(SettingsIntent.SelectDotSkin(skin)) }
+                    )
+                    if (index < com.example.colorlink.domain.model.DotSkin.entries.size - 1) {
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
+                    }
+                }
+
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.sdp())
+
+                Text(
+                    text = "Board Themes",
+                    style = ColorLinkTheme.typography.labelLg,
+                    color = ColorLinkTheme.colors.gameCyan,
+                    modifier = Modifier.padding(start = 10.sdp(), top = 8.sdp())
+                )
+                com.example.colorlink.domain.model.BoardTheme.entries.forEachIndexed { index, theme ->
+                    val isSelected = state.selectedBoardTheme == theme.id
+                    val isUnlocked = theme.id in state.unlockedBoardThemes
+                    val labelText = when {
+                        isSelected -> "${theme.title} (Selected)"
+                        isUnlocked -> "${theme.title} (Select)"
+                        else -> "${theme.title} (${theme.priceCoins} coins)"
+                    }
+                    SettingsClickItem(
+                        icon = Icons.Default.GridOn,
+                        label = theme.title,
+                        value = labelText,
+                        onClick = { onIntent(SettingsIntent.SelectBoardTheme(theme)) }
+                    )
+                    if (index < com.example.colorlink.domain.model.BoardTheme.entries.size - 1) {
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
