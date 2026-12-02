@@ -1,6 +1,7 @@
 package com.example.colorlink.feature.settings
 
 import com.example.colorlink.domain.model.Settings
+import com.example.colorlink.domain.model.ThemeMode
 import com.example.colorlink.ui.navigation.MainTab
 
 data class SettingsState(
@@ -16,6 +17,7 @@ sealed interface SettingsIntent {
     data class ToggleMusic(val enabled: Boolean) : SettingsIntent
     data class ToggleHaptics(val enabled: Boolean) : SettingsIntent
     data class ToggleNotifications(val enabled: Boolean) : SettingsIntent
+    data class ThemeModeSelected(val mode: ThemeMode) : SettingsIntent
     data class LanguageSelected(val language: String) : SettingsIntent
     data object BackClicked : SettingsIntent
     data class TabClicked(val tab: MainTab) : SettingsIntent

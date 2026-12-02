@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeUp
@@ -131,6 +132,18 @@ fun SettingsScreen(
                     label = "Notifications",
                     enabled = state.settings.notificationsEnabled,
                     onToggle = { onIntent(SettingsIntent.ToggleNotifications(it)) }
+                )
+                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
+                val nextTheme = when (state.settings.themeMode) {
+                    com.example.colorlink.domain.model.ThemeMode.Dark -> com.example.colorlink.domain.model.ThemeMode.Light
+                    com.example.colorlink.domain.model.ThemeMode.Light -> com.example.colorlink.domain.model.ThemeMode.System
+                    com.example.colorlink.domain.model.ThemeMode.System -> com.example.colorlink.domain.model.ThemeMode.Dark
+                }
+                SettingsClickItem(
+                    icon = Icons.Default.Palette,
+                    label = "Theme",
+                    value = state.settings.themeMode.name,
+                    onClick = { onIntent(SettingsIntent.ThemeModeSelected(nextTheme)) }
                 )
                 HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
                 SettingsClickItem(

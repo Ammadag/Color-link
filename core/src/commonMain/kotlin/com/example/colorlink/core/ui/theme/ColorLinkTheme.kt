@@ -4,14 +4,20 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import com.example.colorlink.domain.model.ThemeMode
 
 @Composable
 fun ColorLinkTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.Dark,
     content: @Composable () -> Unit
 ) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.Dark -> true
+        ThemeMode.Light -> false
+        ThemeMode.System -> isSystemInDarkTheme()
+    }
+    val colors = if (darkTheme) DarkColorPalette else LightColorPalette
     ProvideUiScale {
-        val colors = DarkColorPalette
         val typography = colorLinkTypography()
         val spacing = colorLinkSpacing()
         CompositionLocalProvider(
