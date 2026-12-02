@@ -3,6 +3,7 @@ package com.example.colorlink.feature.home
 import com.example.colorlink.core.mvi.StateViewModel
 import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
+import com.example.colorlink.domain.usecase.GetDailyPuzzleLevelUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.UpdateStreakUseCase
@@ -15,7 +16,8 @@ class HomeViewModel(
     private val getUserStatsUseCase: GetUserStatsUseCase,
     private val updateStreakUseCase: UpdateStreakUseCase,
     private val getContinueLevelUseCase: GetContinueLevelUseCase,
-    private val claimDailyHintUseCase: ClaimDailyHintUseCase
+    private val claimDailyHintUseCase: ClaimDailyHintUseCase,
+    private val getDailyPuzzleLevelUseCase: GetDailyPuzzleLevelUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -40,7 +42,10 @@ class HomeViewModel(
             }
 
             HomeIntent.DailyPuzzleClicked -> {
-                emitEvent(HomeEvent.NavigateToDailyPuzzle)
+                launchSafely {
+                    val dailyLevel = getDailyPuzzleLevelUseCase()
+                    emitEvent(HomeEvent.NavigateToGameplay(dailyLevel.id))
+                }
             }
 
             HomeIntent.ClaimDailyHintClicked -> {
