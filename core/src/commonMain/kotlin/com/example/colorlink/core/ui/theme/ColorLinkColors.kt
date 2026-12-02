@@ -46,7 +46,9 @@ data class ColorLinkColors(
     val gameGreen: Color,
     val gameYellow: Color,
     val gameOrange: Color,
-    val gamePink: Color
+    val gamePink: Color,
+    val gameWhite: Color,
+    val gameBrown: Color
 )
 
 val DarkColorPalette = ColorLinkColors(
@@ -82,15 +84,17 @@ val DarkColorPalette = ColorLinkColors(
     errorContainer = Color(0xFF93000A),
     onError = Color(0xFF690005),
     onErrorContainer = Color(0xFFFFDAD6),
-    // Gameplay
-    gameRed = Color(0xFFFFB4AB),
-    gameBlue = Color(0xFFADC6FF),
-    gameCyan = Color(0xFF4CD7F6),
-    gamePurple = Color(0xFFDDB7FF),
-    gameGreen = Color(0xFF7EE7B8),
-    gameYellow = Color(0xFFFFE082),
-    gameOrange = Color(0xFFFF9E4F),
-    gamePink = Color(0xFFFF7AC6)
+    // Gameplay (D8 Palette)
+    gameRed = Color(0xFFFD1E16),
+    gameBlue = Color(0xFF5172FA),
+    gameCyan = Color(0xFF50DFFC),
+    gamePurple = Color(0xFFB57CE7),
+    gameGreen = Color(0xFF70CC75),
+    gameYellow = Color(0xFFFEDC34),
+    gameOrange = Color(0xFFFC982C),
+    gamePink = Color(0xFFF952B5),
+    gameWhite = Color(0xFFF2F3F7),
+    gameBrown = Color(0xFF9B765B)
 )
 
 val LocalColorLinkColors = staticCompositionLocalOf { DarkColorPalette }

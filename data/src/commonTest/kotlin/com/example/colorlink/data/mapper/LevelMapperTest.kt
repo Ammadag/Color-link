@@ -38,9 +38,11 @@ class LevelMapperTest {
     }
 
     @Test
-    fun orangeAndPinkMapToTheirOwnColors() {
+    fun tenColorsMapToTheirOwnColors() {
         assertEquals(DotColor.Orange, "ORANGE".toDotColor())
         assertEquals(DotColor.Pink, "Pink".toDotColor())
+        assertEquals(DotColor.White, "WHITE".toDotColor())
+        assertEquals(DotColor.Brown, "brown".toDotColor())
     }
 
     @Test

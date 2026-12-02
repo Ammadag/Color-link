@@ -67,16 +67,18 @@ Dot/path colors must be vivid and glow softly.
 
 | Gameplay color | Hex | Glow |
 |---|---:|---|
-| Red | `#FFB4AB` | `rgba(255, 180, 171, 0.60)` |
-| Blue | `#ADC6FF` | `rgba(173, 198, 255, 0.60)` |
-| Cyan | `#4CD7F6` | `rgba(76, 215, 246, 0.60)` |
-| Purple | `#DDB7FF` | `rgba(221, 183, 255, 0.60)` |
-| Green | `#7EE7B8` | `rgba(126, 231, 184, 0.55)` |
-| Yellow | `#FFE082` | `rgba(255, 224, 130, 0.55)` |
-| Orange | `#FF9E4F` | `rgba(255, 158, 79, 0.55)` |
-| Pink | `#FF7AC6` | `rgba(255, 122, 198, 0.55)` |
+| Red | `#FD1E16` | `rgba(253, 30, 22, 0.55)` |
+| Blue | `#5172FA` | `rgba(81, 114, 250, 0.55)` |
+| Cyan | `#50DFFC` | `rgba(80, 223, 252, 0.55)` |
+| Purple | `#B57CE7` | `rgba(181, 124, 231, 0.55)` |
+| Green | `#70CC75` | `rgba(112, 204, 117, 0.55)` |
+| Yellow | `#FEDC34` | `rgba(254, 220, 52, 0.55)` |
+| Orange | `#FC982C` | `rgba(252, 152, 44, 0.55)` |
+| Pink | `#F952B5` | `rgba(249, 82, 181, 0.55)` |
+| White | `#F2F3F7` | `rgba(242, 243, 247, 0.55)` |
+| Brown | `#9B765B` | `rgba(155, 118, 91, 0.55)` |
 
-Green, Yellow, Orange and Pink are extension colors used by larger levels. Do not use dull material defaults for dots.
+Palette chosen with `docs/prototypes/palette_check.py` (minimum OKLab distance under normal, protan, deutan and tritan simulation; contrast ≥ 4.5:1 on `#0B1326`). Re-run the script before changing any game color. Do not use dull material defaults for dots.
 
 ## Gradients
 

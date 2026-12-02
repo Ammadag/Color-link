@@ -6,6 +6,7 @@ import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.DotShape
 import com.example.colorlink.domain.model.Level
 
 fun LevelDto.toDomain(packId: String = "classic"): Level {
@@ -16,16 +17,19 @@ fun LevelDto.toDomain(packId: String = "classic"): Level {
         rows = gridSize.rows,
         columns = gridSize.columns,
         dots = pairs.flatMap { pair ->
+            val shape = pair.shape?.toDotShape()
             listOf(
                 Dot(
                     id = "${pair.id}_start",
                     color = pair.color.toDotColor(),
-                    position = pair.start.toDomain()
+                    position = pair.start.toDomain(),
+                    shape = shape
                 ),
                 Dot(
                     id = "${pair.id}_end",
                     color = pair.color.toDotColor(),
-                    position = pair.end.toDomain()
+                    position = pair.end.toDomain(),
+                    shape = shape
                 )
             )
         },
@@ -48,4 +52,10 @@ fun String.toDotColor(): DotColor = try {
     DotColor.valueOf(this.lowercase().replaceFirstChar { it.uppercase() })
 } catch (e: Exception) {
     throw IllegalArgumentException("Unknown dot color: $this")
+}
+
+fun String.toDotShape(): DotShape? = try {
+    DotShape.valueOf(this.uppercase())
+} catch (e: Exception) {
+    null
 }

@@ -67,5 +67,7 @@ fun DotColor.toComposeColor(colors: ColorLinkColors): Color {
         DotColor.Yellow -> colors.gameYellow
         DotColor.Orange -> colors.gameOrange
         DotColor.Pink -> colors.gamePink
+        DotColor.White -> colors.gameWhite
+        DotColor.Brown -> colors.gameBrown
     }
 }

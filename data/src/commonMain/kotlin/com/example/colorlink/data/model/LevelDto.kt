@@ -38,6 +38,7 @@ data class GridSizeDto(
 data class DotPairDto(
     val id: String,
     val color: String,
+    val shape: String? = null,
     val start: PositionDto,
     val end: PositionDto
 )
