@@ -38,6 +38,7 @@ import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.sdp
 import com.example.colorlink.core.ui.theme.ssp
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.LinkIqTier
 import com.example.colorlink.ui.components.ColorLinkMainBottomNavBar
 import com.example.colorlink.ui.components.ColorLinkMainTopBar
 import com.example.colorlink.ui.navigation.MainTab
@@ -133,20 +134,25 @@ fun HomeScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "CURRENT LEVEL",
+                                    text = "LINK IQ",
                                     style = ColorLinkTheme.typography.labelSm.copy(fontSize = 8.ssp()),
                                     color = ColorLinkTheme.colors.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${state.displayLevelNumber}",
+                                    text = "${state.linkIq}",
                                     style = ColorLinkTheme.typography.headlineMd,
-                                    color = ColorLinkTheme.colors.onSurface
+                                    color = ColorLinkTheme.colors.tertiary
+                                )
+                                Text(
+                                    text = LinkIqTier.tierFor(state.linkIq).label,
+                                    style = ColorLinkTheme.typography.labelSm,
+                                    color = ColorLinkTheme.colors.onSurfaceVariant
                                 )
                             }
                             Icon(
                                 imageVector = Icons.Outlined.StarBorder,
                                 contentDescription = null,
-                                tint = ColorLinkTheme.colors.onSurfaceVariant.copy(alpha = 0.3f),
+                                tint = ColorLinkTheme.colors.tertiary.copy(alpha = 0.4f),
                                 modifier = Modifier.size(30.sdp())
                             )
                         }

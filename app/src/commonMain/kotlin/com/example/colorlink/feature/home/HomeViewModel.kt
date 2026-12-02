@@ -7,6 +7,7 @@ import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.UpdateStreakUseCase
 import com.example.colorlink.ui.navigation.MainTab
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.roundToInt
 
 class HomeViewModel(
     private val getProgressSummaryUseCase: GetProgressSummaryUseCase,
@@ -77,7 +78,8 @@ class HomeViewModel(
                     copy(
                         hints = stats.hints,
                         streakDays = stats.streaks,
-                        coins = stats.coins
+                        coins = stats.coins,
+                        linkIq = stats.linkIq.roundToInt()
                     )
                 }
             }

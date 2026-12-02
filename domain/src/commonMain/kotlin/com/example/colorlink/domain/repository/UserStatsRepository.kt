@@ -8,5 +8,6 @@ interface UserStatsRepository {
     suspend fun updateHints(hints: Int)
     suspend fun updateStreaks(streaks: Int)
     suspend fun updateCoins(coins: Int)
+    suspend fun updateLinkIq(value: Double)
     suspend fun updateLastPlayedDate(timestamp: Long)
 }

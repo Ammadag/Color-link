@@ -9,6 +9,7 @@ data class HomeState(
     val coins: Int = 0,
     val hints: Int = 0,
     val streakDays: Int = 0,
+    val linkIq: Int = 100,
     val unlockedWorldInfo: String = "Welcome to Color Link",
     val selectedTab: Int = 0
 )

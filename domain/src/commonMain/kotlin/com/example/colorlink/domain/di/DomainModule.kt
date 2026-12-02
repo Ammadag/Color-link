@@ -11,6 +11,9 @@ val domainModule = module {
     factory { StartPathUseCase() }
     factory { CalculateParTimeUseCase() }
     factory { CalculateStarsUseCase(get()) }
+    factory { CalculateLevelScoreUseCase() }
+    factory { CalculateLevelDifficultyUseCase() }
+    factory { UpdateLinkIqUseCase(get(), get()) }
     factory { InterpolateCellsUseCase() }
     factory { GetSettingsUseCase(get()) }
     factory { GetLevelsWithProgressUseCase(get(), get()) }

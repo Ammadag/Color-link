@@ -8,6 +8,8 @@ import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.usecase.CalculateLevelDifficultyUseCase
+import com.example.colorlink.domain.usecase.CalculateLevelScoreUseCase
 import com.example.colorlink.domain.usecase.CalculateParTimeUseCase
 import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
@@ -17,12 +19,15 @@ import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
+import com.example.colorlink.domain.usecase.UpdateLinkIqUseCase
 import com.example.colorlink.domain.usecase.UseHintUseCase
 import com.example.colorlink.domain.usecase.ValidateMoveUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
+import kotlin.math.roundToInt
 
 private data class HistorySnapshot(
     val paths: List<ColorPath>,
@@ -37,6 +42,9 @@ class GameplayViewModel(
     private val checkWinConditionUseCase: CheckWinConditionUseCase,
     private val calculateStarsUseCase: CalculateStarsUseCase,
     private val calculateParTimeUseCase: CalculateParTimeUseCase,
+    private val calculateLevelScoreUseCase: CalculateLevelScoreUseCase,
+    private val calculateLevelDifficultyUseCase: CalculateLevelDifficultyUseCase,
+    private val updateLinkIqUseCase: UpdateLinkIqUseCase,
     private val interpolateCellsUseCase: InterpolateCellsUseCase,
     private val useHintUseCase: UseHintUseCase,
     private val getHintUseCase: GetHintUseCase,
@@ -78,7 +86,12 @@ class GameplayViewModel(
     private fun observeUserStats() {
         launchSafely {
             getUserStatsUseCase().collectLatest { stats ->
-                updateState { copy(hintCount = stats.hints) }
+                updateState {
+                    copy(
+                        hintCount = stats.hints,
+                        linkIq = stats.linkIq.roundToInt()
+                    )
+                }
             }
         }
     }
@@ -105,6 +118,9 @@ class GameplayViewModel(
                         moveCount = 0,
                         timeSeconds = 0,
                         parSeconds = parSecs,
+                        hintsUsed = 0,
+                        liveScore = 100,
+                        linkIqDelta = null,
                         bestMoves = progress?.bestMoves,
                         isCompleted = false
                     )
@@ -126,6 +142,7 @@ class GameplayViewModel(
                 delay(1000)
                 if (!state.value.isPaused && !state.value.isCompleted) {
                     updateState { copy(timeSeconds = timeSeconds + 1) }
+                    updateLiveScore()
                 }
             }
         }
@@ -142,6 +159,19 @@ class GameplayViewModel(
 
     private fun resumeGame() {
         updateState { copy(isPaused = false) }
+    }
+
+    private fun updateLiveScore() {
+        val level = state.value.level ?: return
+        val pairs = level.dots.map { it.color }.distinct().size
+        val wastedMoves = maxOf(0, state.value.moveCount - pairs)
+        val score = calculateLevelScoreUseCase(
+            wastedMoves = wastedMoves,
+            hintsUsed = state.value.hintsUsed,
+            seconds = state.value.timeSeconds,
+            parSeconds = state.value.parSeconds
+        )
+        updateState { copy(liveScore = score) }
     }
 
     private fun startPath(position: BoardPosition) {
@@ -195,6 +225,7 @@ class GameplayViewModel(
                             lastMovedColor = color
                         )
                     }
+                    updateLiveScore()
                     checkWin(updatedPaths)
                     return
                 }
@@ -225,6 +256,7 @@ class GameplayViewModel(
                     lastMovedColor = color
                 )
             }
+            updateLiveScore()
             checkWin(updatedPaths)
         }
     }
@@ -234,19 +266,43 @@ class GameplayViewModel(
         val isWon = checkWinConditionUseCase(level, paths)
         if (isWon) {
             val starResult = calculateStarsUseCase(level, state.value.moveCount, state.value.timeSeconds)
-            updateState {
-                copy(
-                    isCompleted = true,
-                    stars = starResult.stars,
-                    perfect = starResult.perfect,
-                    fast = starResult.fast,
-                    emptyCellsHint = emptySet()
+            val pairs = level.dots.map { it.color }.distinct().size
+            val wastedMoves = maxOf(0, state.value.moveCount - pairs)
+            val finalScore = calculateLevelScoreUseCase(
+                wastedMoves = wastedMoves,
+                hintsUsed = state.value.hintsUsed,
+                seconds = state.value.timeSeconds,
+                parSeconds = state.value.parSeconds
+            )
+            val difficulty = calculateLevelDifficultyUseCase(level)
+
+            launchSafely {
+                val deltaDouble = updateLinkIqUseCase(
+                    levelId = level.id,
+                    score = finalScore,
+                    difficulty = difficulty
                 )
+                val deltaInt = deltaDouble.roundToInt()
+                val updatedIq = getUserStatsUseCase().first().linkIq.roundToInt()
+
+                saveProgress(starResult.stars)
+
+                updateState {
+                    copy(
+                        isCompleted = true,
+                        stars = starResult.stars,
+                        perfect = starResult.perfect,
+                        fast = starResult.fast,
+                        liveScore = finalScore,
+                        linkIq = updatedIq,
+                        linkIqDelta = deltaInt,
+                        emptyCellsHint = emptySet()
+                    )
+                }
+                stopTimer()
+                emitEvent(GameplayEvent.ShowLevelComplete)
+                emitEvent(GameplayEvent.PlayWinAnimation)
             }
-            stopTimer()
-            saveProgress(starResult.stars)
-            emitEvent(GameplayEvent.ShowLevelComplete)
-            emitEvent(GameplayEvent.PlayWinAnimation)
         } else if (GameplayValidator.allPairsConnected(level, paths)) {
             val empty = GameplayValidator.emptyCells(level, paths)
             updateState { copy(emptyCellsHint = empty) }
@@ -316,8 +372,12 @@ class GameplayViewModel(
             val success = useHintUseCase()
             if (success) {
                 updateState {
-                    copy(hintPath = suggestion)
+                    copy(
+                        hintPath = suggestion,
+                        hintsUsed = hintsUsed + 1
+                    )
                 }
+                updateLiveScore()
             }
         }
     }
