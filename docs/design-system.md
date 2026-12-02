@@ -73,8 +73,10 @@ Dot/path colors must be vivid and glow softly.
 | Purple | `#DDB7FF` | `rgba(221, 183, 255, 0.60)` |
 | Green | `#7EE7B8` | `rgba(126, 231, 184, 0.55)` |
 | Yellow | `#FFE082` | `rgba(255, 224, 130, 0.55)` |
+| Orange | `#FF9E4F` | `rgba(255, 158, 79, 0.55)` |
+| Pink | `#FF7AC6` | `rgba(255, 122, 198, 0.55)` |
 
-The first four colors match the refined design. Green and yellow are optional extension colors for higher levels. Do not use dull material defaults for dots.
+Green, Yellow, Orange and Pink are extension colors used by larger levels. Do not use dull material defaults for dots.
 
 ## Gradients
 

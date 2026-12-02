@@ -4,6 +4,7 @@ import com.example.colorlink.data.model.*
 import com.example.colorlink.domain.model.DotColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class LevelMapperTest {
 
@@ -35,5 +36,18 @@ class LevelMapperTest {
         assertEquals(0, domain.dots[0].position.row)
         assertEquals(0, domain.dots[0].position.column)
         assertEquals(10, domain.starRules?.threeStarsMaxMoves)
+    }
+
+    @Test
+    fun orangeAndPinkMapToTheirOwnColors() {
+        assertEquals(DotColor.Orange, "ORANGE".toDotColor())
+        assertEquals(DotColor.Pink, "Pink".toDotColor())
+    }
+
+    @Test
+    fun unknownColorThrows() {
+        assertFailsWith<IllegalArgumentException> {
+            "Magenta".toDotColor()
+        }
     }
 }

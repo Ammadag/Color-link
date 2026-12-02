@@ -32,10 +32,10 @@ fun LevelDto.toDomain(): Level {
         },
         starRules = starRules?.toDomain(),
         solutions = solution?.map { solDto ->
-            // Find the color from pairs
             val pair = pairs.find { it.id == solDto.pairId }
+                ?: throw IllegalArgumentException("Solution references unknown pair: ${solDto.pairId}")
             ColorPath(
-                color = pair?.color?.toDotColor() ?: DotColor.Blue,
+                color = pair.color.toDotColor(),
                 cells = solDto.path.map { it.toDomain() },
                 isCompleted = true
             )
@@ -53,5 +53,5 @@ fun StarRulesDto.toDomain(): StarRules = StarRules(
 fun String.toDotColor(): DotColor = try {
     DotColor.valueOf(this.lowercase().replaceFirstChar { it.uppercase() })
 } catch (e: Exception) {
-    DotColor.Blue // Fallback
+    throw IllegalArgumentException("Unknown dot color: $this")
 }
