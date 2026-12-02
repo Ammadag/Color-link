@@ -16,7 +16,8 @@ val gameplayModule = module {
             interpolateCellsUseCase = get(),
             useHintUseCase = get(),
             getHintUseCase = get(),
-            saveLevelProgressUseCase = get()
+            saveLevelProgressUseCase = get(),
+            getNextLevelUseCase = get()
         )
     }
 }

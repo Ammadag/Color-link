@@ -159,6 +159,7 @@ fun GameplayScreen(
                 time = formatTime(state.timeSeconds),
                 moves = state.moveCount,
                 best = state.bestMoves ?: state.moveCount,
+                hasNextLevel = state.nextLevelId != null,
                 onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
                 onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
                 onLevels = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) }
@@ -173,6 +174,7 @@ private fun LevelCompleteOverlay(
     time: String,
     moves: Int,
     best: Int,
+    hasNextLevel: Boolean,
     onNextLevel: () -> Unit,
     onReplay: () -> Unit,
     onLevels: () -> Unit
@@ -249,13 +251,20 @@ private fun LevelCompleteOverlay(
 
                 Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
 
-                PrimaryGlowButton(
-                    text = "Next Level",
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    onClick = onNextLevel,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                )
+                if (hasNextLevel) {
+                    PrimaryGlowButton(
+                        text = "Next Level",
+                        icon = Icons.AutoMirrored.Filled.ArrowForward,
+                        onClick = onNextLevel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(
+                        text = "Pack Complete!",
+                        style = ColorLinkTheme.typography.headlineMd,
+                        color = ColorLinkTheme.colors.secondary
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
 
@@ -379,6 +388,7 @@ fun LevelCompleteOverlayPreview() {
             time = "0:45",
             moves = 12,
             best = 10,
+            hasNextLevel = true,
             onNextLevel = {},
             onReplay = {},
             onLevels = {}

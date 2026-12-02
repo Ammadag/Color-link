@@ -8,6 +8,7 @@ import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
+import com.example.colorlink.domain.usecase.GetNextLevelUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
@@ -60,6 +61,7 @@ class GameplayViewModelTest {
     private val useHintUseCase = UseHintUseCase(userStatsRepository)
     private val getHintUseCase = GetHintUseCase()
     private val saveLevelProgressUseCase = SaveLevelProgressUseCase(progressRepository, fixedClock)
+    private val getNextLevelUseCase = GetNextLevelUseCase(levelRepository)
 
     private lateinit var viewModel: GameplayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -77,7 +79,8 @@ class GameplayViewModelTest {
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
             getHintUseCase = getHintUseCase,
-            saveLevelProgressUseCase = saveLevelProgressUseCase
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase
         )
     }
 

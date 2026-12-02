@@ -10,9 +10,10 @@ import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.StarRules
 
-fun LevelDto.toDomain(): Level {
+fun LevelDto.toDomain(packId: String = "classic"): Level {
     return Level(
         id = id,
+        packId = packId,
         number = number,
         rows = gridSize.rows,
         columns = gridSize.columns,

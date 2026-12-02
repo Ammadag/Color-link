@@ -7,6 +7,7 @@ import com.example.colorlink.domain.model.Level
 data class GameplayState(
     val isLoading: Boolean = false,
     val level: Level? = null,
+    val nextLevelId: String? = null,
     val paths: List<ColorPath> = emptyList(),
     val activePath: ColorPath? = null,
     val hintPath: ColorPath? = null,

@@ -21,16 +21,11 @@ class LevelRepositoryImpl(
     private val cache = mutableMapOf<String, List<Level>>()
     private val mutex = Mutex()
 
+    override suspend fun getPackIds(): List<String> = PACK_IDS
+
     override suspend fun getLevel(levelId: String): Level {
         val levels = PACK_IDS.flatMap { getLevelsByPack(it) }
-
-        val level = if (levelId.startsWith("level_")) {
-            val number = levelId.removePrefix("level_").toIntOrNull()
-            levels.find { it.number == number }
-        } else {
-            levels.find { it.id == levelId }
-        }
-
+        val level = levels.find { it.id == levelId }
         return level ?: throw NoSuchElementException("Level $levelId not found")
     }
 
@@ -43,7 +38,7 @@ class LevelRepositoryImpl(
 
     private suspend fun loadPack(packId: String): List<Level> = withContext(Dispatchers.IO) {
         try {
-            json.decodeFromString<LevelPackDto>(assetReader.readPack(packId)).levels.map { it.toDomain() }
+            json.decodeFromString<LevelPackDto>(assetReader.readPack(packId)).levels.map { it.toDomain(packId) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

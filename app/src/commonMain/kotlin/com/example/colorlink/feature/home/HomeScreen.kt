@@ -138,7 +138,7 @@ fun HomeScreen(
                                     color = ColorLinkTheme.colors.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${state.currentLevelNumber}",
+                                    text = "${state.displayLevelNumber}",
                                     style = ColorLinkTheme.typography.headlineMd,
                                     color = ColorLinkTheme.colors.onSurface
                                 )

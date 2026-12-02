@@ -21,6 +21,8 @@ class FakeLevelRepository(
     override suspend fun getLevelsByPack(packId: String): List<Level> {
         return levels.values.toList()
     }
+
+    override suspend fun getPackIds(): List<String> = listOf("classic", "easy", "medium", "hard")
 }
 
 class FakeProgressRepository : ProgressRepository {

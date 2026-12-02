@@ -15,6 +15,8 @@ val domainModule = module {
     factory { GetLevelsWithProgressUseCase(get(), get()) }
     factory { GetUserStatsUseCase(get()) }
     factory { GetProgressSummaryUseCase(get()) }
+    factory { GetNextLevelUseCase(get()) }
+    factory { GetContinueLevelUseCase(get(), get()) }
     factory { UseHintUseCase(get()) }
     factory { UpdateStreakUseCase(get(), get()) }
     factory { SaveLevelProgressUseCase(get(), get()) }

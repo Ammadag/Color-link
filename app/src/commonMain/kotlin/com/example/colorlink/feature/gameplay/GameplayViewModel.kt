@@ -9,6 +9,7 @@ import com.example.colorlink.domain.repository.ProgressRepository
 import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
+import com.example.colorlink.domain.usecase.GetNextLevelUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
@@ -28,7 +29,8 @@ class GameplayViewModel(
     private val interpolateCellsUseCase: InterpolateCellsUseCase,
     private val useHintUseCase: UseHintUseCase,
     private val getHintUseCase: GetHintUseCase,
-    private val saveLevelProgressUseCase: SaveLevelProgressUseCase
+    private val saveLevelProgressUseCase: SaveLevelProgressUseCase,
+    private val getNextLevelUseCase: GetNextLevelUseCase
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
 
     private val history = ArrayDeque<List<ColorPath>>()
@@ -58,11 +60,13 @@ class GameplayViewModel(
             try {
                 val level = levelRepository.getLevel(levelId)
                 val progress = progressRepository.getLevelProgress(levelId)
+                val nextId = getNextLevelUseCase(level)
 
                 updateState {
                     copy(
                         isLoading = false,
                         level = level,
+                        nextLevelId = nextId,
                         paths = emptyList(),
                         activePath = null,
                         hintPath = null,
@@ -216,9 +220,8 @@ class GameplayViewModel(
     }
 
     private fun navigateToNextLevel() {
-        val currentLevelNumber = state.value.level?.number ?: return
-        val nextLevelId = "level_${currentLevelNumber + 1}"
-        emitEvent(GameplayEvent.NavigateToGameplay(nextLevelId))
+        val nextId = state.value.nextLevelId ?: return
+        emitEvent(GameplayEvent.NavigateToGameplay(nextId))
     }
 
     private fun undo() {

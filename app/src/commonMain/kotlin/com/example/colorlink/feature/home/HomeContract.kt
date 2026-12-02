@@ -3,7 +3,8 @@ package com.example.colorlink.feature.home
 import com.example.colorlink.ui.navigation.MainTab
 
 data class HomeState(
-    val currentLevelNumber: Int = 1,
+    val continueLevelId: String? = null,
+    val displayLevelNumber: Int = 1,
     val totalStars: Int = 0,
     val coins: Int = 0,
     val hints: Int = 0,

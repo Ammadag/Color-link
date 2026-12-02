@@ -1,6 +1,7 @@
 package com.example.colorlink.feature.home
 
 import com.example.colorlink.core.mvi.StateViewModel
+import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.UpdateStreakUseCase
@@ -10,7 +11,8 @@ import kotlinx.coroutines.flow.collectLatest
 class HomeViewModel(
     private val getProgressSummaryUseCase: GetProgressSummaryUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
-    private val updateStreakUseCase: UpdateStreakUseCase
+    private val updateStreakUseCase: UpdateStreakUseCase,
+    private val getContinueLevelUseCase: GetContinueLevelUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -22,7 +24,12 @@ class HomeViewModel(
     override fun handleIntent(intent: HomeIntent) {
         when (intent) {
             HomeIntent.PlayClicked -> {
-                emitEvent(HomeEvent.NavigateToGameplay("level_${state.value.currentLevelNumber}"))
+                val continueId = state.value.continueLevelId
+                if (continueId != null) {
+                    emitEvent(HomeEvent.NavigateToGameplay(continueId))
+                } else {
+                    emitEvent(HomeEvent.NavigateToLevelSelection)
+                }
             }
 
             HomeIntent.LevelSelectionClicked -> {
@@ -50,12 +57,14 @@ class HomeViewModel(
     private fun loadHomeData() {
         launchSafely {
             val summary = getProgressSummaryUseCase()
+            val continueLevel = getContinueLevelUseCase()
 
             updateState {
                 copy(
                     totalStars = summary.totalStars,
-                    currentLevelNumber = summary.nextLevelNumber,
-                    unlockedWorldInfo = "Pack: Beginner"
+                    continueLevelId = continueLevel?.id,
+                    displayLevelNumber = continueLevel?.number ?: 1,
+                    unlockedWorldInfo = continueLevel?.let { "Pack: ${it.packId.replaceFirstChar { c -> c.uppercase() }}" } ?: "All levels complete!"
                 )
             }
         }
