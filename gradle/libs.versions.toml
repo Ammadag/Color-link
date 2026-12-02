@@ -20,12 +20,6 @@ turbine = "1.2.0"
 android-compileSdk = "35"
 android-minSdk = "24"
 android-targetSdk = "35"
-# LEGACY (removed in Phase 8)
-composeBom = "2024.04.01"
-androidx-lifecycle-legacy = "2.8.7"
-androidx-navigation-legacy = "2.8.5"
-sdp = "1.1.1"
-mockk = "1.13.11"
 
 [libraries]
 # --- Android-only (androidMain) ---
@@ -55,22 +49,6 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
-# --- LEGACY (removed in Phase 8) ---
-androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
-androidx-ui = { module = "androidx.compose.ui:ui" }
-androidx-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
-androidx-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
-androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-androidx-material3 = { module = "androidx.compose.material3:material3" }
-androidx-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
-androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle-legacy" }
-androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle-legacy" }
-androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "androidx-navigation-legacy" }
-koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
-sdp-android = { module = "com.intuit.sdp:sdp-android", version.ref = "sdp" }
-ssp-android = { module = "com.intuit.ssp:ssp-android", version.ref = "sdp" }
-mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
-
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
@@ -78,4 +56,3 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" } # LEGACY

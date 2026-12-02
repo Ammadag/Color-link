@@ -1,0 +1,173 @@
+package com.example.colorlink.feature.gameplay
+
+import app.cash.turbine.test
+import com.example.colorlink.domain.model.BoardPosition
+import com.example.colorlink.domain.model.Dot
+import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.usecase.CalculateStarsUseCase
+import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
+import com.example.colorlink.domain.usecase.GetHintUseCase
+import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
+import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
+import com.example.colorlink.domain.usecase.StartPathUseCase
+import com.example.colorlink.domain.usecase.UseHintUseCase
+import com.example.colorlink.domain.usecase.ValidateMoveUseCase
+import com.example.colorlink.fakes.FakeLevelRepository
+import com.example.colorlink.fakes.FakeProgressRepository
+import com.example.colorlink.fakes.FakeUserStatsRepository
+import com.example.colorlink.fakes.FixedClock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameplayViewModelTest {
+
+    private val tinyLevel = Level(
+        id = "l1",
+        number = 1,
+        rows = 2,
+        columns = 2,
+        dots = listOf(
+            Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+            Dot("r2", DotColor.Red, BoardPosition(0, 1)),
+            Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+            Dot("b2", DotColor.Blue, BoardPosition(1, 1))
+        )
+    )
+
+    private val levelRepository = FakeLevelRepository(mapOf("l1" to tinyLevel))
+    private val progressRepository = FakeProgressRepository()
+    private val userStatsRepository = FakeUserStatsRepository()
+    private val fixedClock = FixedClock()
+
+    private val startPathUseCase = StartPathUseCase()
+    private val validateMoveUseCase = ValidateMoveUseCase()
+    private val checkWinConditionUseCase = CheckWinConditionUseCase()
+    private val calculateStarsUseCase = CalculateStarsUseCase()
+    private val interpolateCellsUseCase = InterpolateCellsUseCase()
+    private val useHintUseCase = UseHintUseCase(userStatsRepository)
+    private val getHintUseCase = GetHintUseCase()
+    private val saveLevelProgressUseCase = SaveLevelProgressUseCase(progressRepository, fixedClock)
+
+    private lateinit var viewModel: GameplayViewModel
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @BeforeTest
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        viewModel = GameplayViewModel(
+            levelRepository = levelRepository,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase
+        )
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun loadLevelPutsLevelInState() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+        viewModel.state.test {
+            val state = awaitItem()
+            assertEquals(tinyLevel, state.level)
+            assertFalse(state.isLoading)
+        }
+    }
+
+    @Test
+    fun startPathOnDotCreatesActivePath() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+
+        viewModel.state.test {
+            val state = awaitItem()
+            assertNotNull(state.activePath)
+            assertEquals(DotColor.Red, state.activePath?.color)
+            assertEquals(listOf(BoardPosition(0, 0)), state.activePath?.cells)
+        }
+    }
+
+    @Test
+    fun draggingToMatchingDotCompletesPath() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        viewModel.state.test {
+            val state = awaitItem()
+            assertEquals(1, state.paths.size)
+            assertTrue(state.paths[0].isCompleted)
+            assertEquals(1, state.moveCount)
+        }
+    }
+
+    @Test
+    fun fillingBoardCompletesLevelAndSavesProgress() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+        // Connect Red: (0,0) -> (0,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        // Connect Blue: (1,0) -> (1,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+        viewModel.state.test {
+            val state = awaitItem()
+            assertTrue(state.isCompleted)
+            val saved = progressRepository.getLevelProgress("l1")
+            assertNotNull(saved)
+            assertTrue(saved.isCompleted)
+        }
+    }
+
+    @Test
+    fun undoRestoresPreviousPaths() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        assertEquals(1, viewModel.state.value.paths.size)
+
+        viewModel.handleIntent(GameplayIntent.Undo)
+
+        assertEquals(0, viewModel.state.value.paths.size)
+    }
+
+    @Test
+    fun restartClearsPathsAndMoves() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        viewModel.handleIntent(GameplayIntent.Restart)
+
+        assertEquals(0, viewModel.state.value.paths.size)
+        assertEquals(0, viewModel.state.value.moveCount)
+        assertFalse(viewModel.state.value.isCompleted)
+    }
+}

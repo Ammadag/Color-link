@@ -2,7 +2,7 @@
 
 ## Architecture style
 
-Color Link uses a **ViewModel-based MVVM shell with MVI contracts and Clean Architecture boundaries**.
+Color Link uses a **ViewModel-based MVVM shell with MVI contracts and Clean Architecture boundaries**, targeting **Kotlin Multiplatform (Android + iOS)** with **Compose Multiplatform**.
 
 This means:
 
@@ -13,136 +13,39 @@ This means:
 - Repositories abstract persistence and external data.
 - Data layer implementations map DTO/entity models into domain models before reaching ViewModels.
 
-## Dependency direction
-
-Dependencies must point inward:
+## Module graph
 
 ```text
-app
- └─ feature-impl
-     ├─ feature-api
-     ├─ core-ui
-     ├─ core-designsystem
-     ├─ core-navigation
-     └─ domain
-          └─ repository interfaces
+:app (KMP application: shared UI + Android entry + iOS framework "ComposeApp")
+  ├── :core    (KMP: StateViewModel, design system, shared components)
+  │     └── :domain
+  ├── :data    (KMP: repositories, DTOs, DataStore, bundled level JSON)
+  │     └── :domain
+  └── :domain  (KMP: pure Kotlin models, use cases, repository interfaces, game logic)
 
-data
- ├─ domain repository interfaces
- ├─ core-database
- ├─ core-network
- └─ core-common
+iosApp/ (Xcode project host) ──embeds──▶ ComposeApp.framework built from :app
 ```
 
-The domain layer must not depend on Android framework, Compose, Ktor, Room, DataStore, or feature modules.
-
-## Recommended modules
+## Source-set layout per module
 
 ```text
-:app
-:core:common
-:core:designsystem
-:core:ui
-:core:navigation
-:core:model
-:core:database
-:core:network
-:core:testing
-
-:domain:game
-:domain:level
-:domain:settings
-
-:data:game
-:data:level
-:data:settings
-
-:feature:onboarding-api
-:feature:onboarding-impl
-:feature:home-api
-:feature:home-impl
-:feature:level-selection-api
-:feature:level-selection-impl
-:feature:gameplay-api
-:feature:gameplay-impl
-:feature:settings-api
-:feature:settings-impl
+<module>/src/
+  commonMain/kotlin/com/example/colorlink/...     # default home for ALL code
+  commonMain/composeResources/                    # only :app (drawable) and :data (files/levels)
+  androidMain/kotlin/com/example/colorlink/...    # Android-only code
+  iosMain/kotlin/com/example/colorlink/...        # iOS-only code
+  commonTest/kotlin/...                           # kotlin.test tests (run on Android + iOS)
+  androidUnitTest/kotlin/...                      # JVM-only tests
 ```
 
-For an MVP, modules may be collapsed, but package boundaries must remain clean.
+What goes where:
 
-## Package structure
-
-### Feature implementation module
-
-```text
-feature/gameplay-impl/src/main/kotlin/<package>/feature/gameplay/
-  di/
-    GameplayFeatureDIModule.kt
-  presentation/
-    GameplayContract.kt
-    GameplayViewModel.kt
-    GameplayScreen.kt
-  components/
-    GameBoard.kt
-    DotNode.kt
-    GameControls.kt
-    LevelCompleteDialog.kt
-  mapper/
-    GameplayUiMapper.kt
-```
-
-### Feature API module
-
-```text
-feature/gameplay-api/src/main/kotlin/<package>/feature/gameplay/api/
-  GameplayRoute.kt
-  GameplayNavigationApi.kt
-```
-
-### Domain module
-
-```text
-domain/game/src/main/kotlin/<package>/domain/game/
-  model/
-    BoardPosition.kt
-    Dot.kt
-    DotColor.kt
-    ColorPath.kt
-    Level.kt
-    MoveResult.kt
-  repository/
-    GameRepository.kt
-    LevelRepository.kt
-  usecase/
-    StartPathUseCase.kt
-    ExtendPathUseCase.kt
-    ValidateMoveUseCase.kt
-    CheckWinConditionUseCase.kt
-    RestartLevelUseCase.kt
-    UseHintUseCase.kt
-```
-
-### Data module
-
-```text
-data/game/src/main/kotlin/<package>/data/game/
-  di/
-    GameDataDIModule.kt
-  repository/
-    GameRepositoryImpl.kt
-  datasource/
-    LocalLevelDataSource.kt
-    GameProgressDataSource.kt
-  local/
-    entity/
-      LevelProgressEntity.kt
-    dao/
-      LevelProgressDao.kt
-  mapper/
-    LevelEntityMapper.kt
-    LevelAssetMapper.kt
-```
+| Module | commonMain | androidMain | iosMain |
+|--------|-----------|-------------|---------|
+| `:domain` | everything | — (must stay empty) | — (must stay empty) |
+| `:data` | repos, DTOs, mappers, `dataModule`, DataStore factory, `LevelAssetReader` | `platformDataModule` actual (DataStore path via `Context`) | `platformDataModule` actual (DataStore path via `NSFileManager`) |
+| `:core` | everything | — | — |
+| `:app` | features, navigation, `App()`, `initKoin()`, feature DI | `MainActivity`, `ColorLinkApplication`, WorkManager notification code, `AndroidManifest.xml`, `res/`, `platformAppModule` actual | `MainViewController()`, no-op notifications impl, `platformAppModule` actual |
 
 ## State management contract
 
@@ -200,7 +103,7 @@ sealed interface GameplayEvent {
 
 All ViewModels must:
 
-- Extend `StateViewModel` if available in the reference architecture.
+- Extend `StateViewModel`.
 - Expose a single immutable state stream.
 - Expose a single one-time event stream.
 - Handle actions through `handleIntent(intent)`.
@@ -234,8 +137,6 @@ class GameplayViewModel(
 }
 ```
 
-If the exact `StateViewModel` signature in the reference project differs, follow the existing base class API while preserving this contract style.
-
 ## Domain layer rules
 
 Domain contains:
@@ -261,7 +162,6 @@ Data contains:
 
 - Repository implementations
 - Local data sources
-- Remote data sources if needed
 - DTOs
 - Entities
 - Mappers
@@ -272,36 +172,16 @@ Example:
 
 ```kotlin
 class LevelRepositoryImpl(
-    private val localLevelDataSource: LocalLevelDataSource,
-    private val progressDataSource: GameProgressDataSource
+    private val assetReader: LevelAssetReader,
+    private val json: Json
 ) : LevelRepository {
 
     override suspend fun getLevel(levelId: String): Level {
-        return localLevelDataSource.getLevel(levelId).toDomain()
+        val levels = PACK_IDS.flatMap { getLevelsByPack(it) }
+        return levels.find { it.id == levelId } ?: throw NoSuchElementException()
     }
 }
 ```
-
-## Ktor networking rules
-
-Use Ktor only where external data is needed, for example:
-
-- cloud level packs
-- remote config
-- leaderboard
-- account sync
-- ads/reward validation if implemented later
-
-All network calls should use an `ApiResponse<T>` wrapper.
-
-```kotlin
-sealed interface ApiResponse<out T> {
-    data class Success<T>(val data: T) : ApiResponse<T>
-    data class Error(val message: String, val throwable: Throwable? = null) : ApiResponse<Nothing>
-}
-```
-
-Use `safeApiCall` in repositories or shared network helpers, not inside composables.
 
 ## Local persistence
 
@@ -318,53 +198,29 @@ Use local persistence for:
 
 Recommended options:
 
-- Room for structured progress/history
 - DataStore for settings and simple preferences
-- JSON assets for bundled level definitions
+- JSON assets via Compose Resources for bundled level definitions
 
 ## Navigation architecture
 
-Feature API modules expose route contracts. Feature implementation modules register composable destinations.
+Routes are type-safe `@Serializable AppDestination` objects handled by Compose Navigation.
 
 Example:
 
 ```kotlin
-object GameplayRoute {
-    const val route = "gameplay/{levelId}"
-    fun create(levelId: String): String = "gameplay/$levelId"
+sealed interface AppDestination {
+    @Serializable data object Splash : AppDestination
+    @Serializable data object Onboarding : AppDestination
+    @Serializable data object Home : AppDestination
+    @Serializable data object LevelSelection : AppDestination
+    @Serializable data class Gameplay(val levelId: String) : AppDestination
+    @Serializable data object Settings : AppDestination
 }
 ```
 
 Navigation events must be emitted from ViewModels and handled by the screen/nav host.
 
 Do not pass NavController deep into reusable components.
-
-## UI model strategy
-
-Domain models can be used directly in gameplay rendering if they are already UI-safe and stable. For complex screens, map domain models to UI models.
-
-Recommended:
-
-```kotlin
-data class LevelCardUiModel(
-    val levelId: String,
-    val number: Int,
-    val isUnlocked: Boolean,
-    val isCompleted: Boolean,
-    val stars: Int
-)
-```
-
-Do not store Android string resources in domain models.
-
-## Error handling
-
-- Use domain-specific result types for expected gameplay outcomes.
-- Use `ApiResponse<T>` for network results.
-- Use typed failures where possible.
-- Use `showError(message)` or an equivalent event helper for UI error messages.
-
-Gameplay invalid moves should usually produce local feedback, not blocking error dialogs.
 
 ## Testing rules
 
@@ -379,30 +235,4 @@ Prioritize unit tests for:
 - win condition when all cells are filled
 - no win when pairs are connected but empty cells remain
 
-Use Compose tests for:
-
-- screen loading state
-- level cards locked/unlocked state
-- gameplay controls visible
-- level complete dialog appears
-
-## Agent checklist before code changes
-
-Before editing code, identify:
-
-- affected module
-- affected package
-- state changes
-- new intents/events
-- domain rules affected
-- persistence impact
-- navigation impact
-- tests needed
-
-After editing code, verify:
-
-- no data model leaked into UI
-- no business logic added to composables
-- no hard-coded design tokens
-- no duplicate DI binding
-- no broken module dependency direction
+Shared tests live in `commonTest` and use `kotlin.test` + fakes.

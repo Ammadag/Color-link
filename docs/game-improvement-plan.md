@@ -6,7 +6,7 @@
 > (`docs/kmp-migration-plan.md`). It becomes actionable only when this banner is replaced with
 > `STATUS: READY FOR IMPLEMENTATION`.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-02 (all design decisions D1–D13 made)
 
 ---
 
@@ -14,7 +14,9 @@ Last updated: 2026-12-02
 
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
-2. Implement **only items whose Status is `READY`**, in this order: **F1, F2, F3, F4, F5, F9, F10, F6, F11, F12**.
+2. Implement **only items whose Status is `READY`**, in this order:
+   **F1, F2, F3, F4, F5, F9, F10, F6, F11, F12, F16, F20, F18, F13, F14, F17, F15**.
+   (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
    stay in `:domain`; no business logic in composables or ViewModels.
@@ -47,7 +49,8 @@ Last updated: 2026-12-02
 
 ## 2. Issues to fix
 
-Status values: `READY` · `NEEDS DECISION` (do not implement) · `VERIFY ONLY`.
+Status values: `READY` · `NEEDS DECISION` (do not implement) · `NEEDS SETUP` (developer must act first; do not
+implement) · `COVERED BY Fx` (do not implement separately) · `VERIFY ONLY`.
 
 ### F1 — Orange and Pink dots are rendered and validated as Blue · Severity: CRITICAL · Status: READY
 
@@ -181,7 +184,8 @@ counts strokes, so every win is 3 stars. Also every stroke counts, even continui
    **Restart** clears all paths and sets `lastMovedColor = null`, but **keeps** `moveCount`, the timer and hints used
    for this visit (prevents "peek, restart, play perfect"). Loading a level (including Replay from the complete
    screen or the level list) resets everything.
-3. `pairs = level.dots.map { it.color }.distinct().size`. **Wasted moves** = `max(0, moveCount - pairs)`
+3. `pairs = level.dots.filter { it.kind == DotKind.Endpoint }.map { it.color }.distinct().size` (before F17 every
+   dot is an Endpoint, so `kind` can be added then; until then use all dots). **Wasted moves** = `max(0, moveCount - pairs)`
    (also used by Link IQ, F11).
 
 **Steps (stars — decided D9, 2026-12-02):** each star has one clear meaning, shown on the level-complete screen.
@@ -212,9 +216,9 @@ Fixed by the offline economy in F12 — do not implement separately.
 
 ---
 
-### F8 — "Daily Puzzle" button does nothing · Severity: MEDIUM · Status: NEEDS DECISION (see D6)
+### F8 — "Daily Puzzle" button does nothing · Severity: MEDIUM · Status: COVERED BY F15
 
-`AppNavHost` has an empty `onNavigateToDailyPuzzle` lambda. Options: hide the button until D6 ships, or build D6.
+`AppNavHost` has an empty `onNavigateToDailyPuzzle` lambda. Built properly in F15 — do not implement separately.
 
 ---
 
@@ -328,6 +332,365 @@ performance. "Link IQ" is described only as an in-game skill score.
 
 ---
 
+### F12 — Offline coin & hint economy · Type: FEATURE · Status: READY (implement after F11)
+
+**What it is (D5, decided 2026-12-02).** Coins are earned only by playing well; coins buy hints. Everything works
+offline. Ads and purchases come later as a separate phase (M1, right after this item), on top of this.
+
+**Domain (`:domain`).**
+1. `model/Economy.kt` — one place for all tuning values:
+   ```kotlin
+   object Economy {
+       const val STARTING_HINTS = 5
+       const val LEVEL_COMPLETE_COINS = 10      // first completion only
+       const val COINS_PER_NEW_STAR = 5         // for each star above the previous best
+       const val PACK_BONUS_COINS = 50          // once per pack, when every level in it is completed
+       const val HINT_PRICE_COINS = 50
+       const val DAILY_FREE_HINTS = 1           // claimable once per calendar day
+       const val STREAK_MILESTONE_DAYS = 7
+       const val STREAK_MILESTONE_COINS = 100   // every 7th consecutive day
+   }
+   ```
+2. `UserStatsRepository`: add atomic helpers (each a single DataStore `edit {}` in `:data`):
+   `suspend fun addCoins(delta: Int)`, `suspend fun addHints(delta: Int)`,
+   `suspend fun spendCoins(amount: Int): Boolean` (returns `false` and changes nothing if balance is too low).
+   Add to `UserStats`: `lastDailyHintEpochDay: Long? = null`, `claimedPackBonuses: Set<String> = emptySet()`
+   (DataStore keys `user_last_daily_hint_day` (long), `user_claimed_pack_bonuses` (string set)).
+   Default hints stay `Economy.STARTING_HINTS`.
+3. `usecase/AwardLevelCoinsUseCase.kt` (`UserStatsRepository`, `ProgressRepository`) →
+   `suspend operator fun invoke(levelId: String, stars: Int): Int` (coins awarded):
+   `previous = getLevelProgress(levelId)`; `base = if (previous?.isCompleted == true) 0 else LEVEL_COMPLETE_COINS`;
+   `starCoins = COINS_PER_NEW_STAR * max(0, stars - (previous?.stars ?: 0))`; `addCoins(base + starCoins)`.
+   **Call before `SaveLevelProgressUseCase`** (same as `UpdateLinkIqUseCase`).
+4. `usecase/AwardPackBonusUseCase.kt` (`LevelRepository`, `ProgressRepository`, `UserStatsRepository`) →
+   `suspend operator fun invoke(packId: String): Int`: **after** progress is saved, if every level of `packId` is
+   completed and `packId !in claimedPackBonuses` → add `PACK_BONUS_COINS`, record the pack id, return 50; else 0.
+5. `usecase/BuyHintUseCase.kt` → `suspend operator fun invoke(): Boolean`: if `spendCoins(HINT_PRICE_COINS)` then
+   `addHints(1)` and return `true`.
+6. `usecase/ClaimDailyHintUseCase.kt` (`UserStatsRepository`, `Clock`, `TimeZone`) →
+   `isAvailable(): Flow<Boolean>` and `suspend operator fun invoke(): Boolean`: if today's local epoch day ≠
+   `lastDailyHintEpochDay` → `addHints(DAILY_FREE_HINTS)`, store today, return `true`.
+7. `UpdateStreakUseCase`: when the streak increments to a multiple of `STREAK_MILESTONE_DAYS`, also
+   `addCoins(STREAK_MILESTONE_COINS)`. Return the milestone coins awarded (0 if none) so Home can show it.
+8. Register all new use cases in `DomainModule`.
+
+**Gameplay (`:app`).**
+9. On win, in this order: compute stars (F6) → `UpdateLinkIqUseCase` (F11) → `AwardLevelCoinsUseCase` →
+   `SaveLevelProgressUseCase` → `AwardPackBonusUseCase`. Store `coinsAwarded` and `packBonusAwarded` in state.
+10. Level-complete UI: show **"+25 coins"**, and if `packBonusAwarded > 0` a highlighted line
+    **"Pack complete! +50 coins"**.
+11. Hint button when `hintCount == 0`: open a small glass dialog (state `showBuyHintDialog`, not an event):
+    **"Out of hints. Get one for 50 coins?"** with *Buy* and *Cancel*. If coins < 50, *Buy* is disabled and the text
+    reads **"Solve levels and earn stars to get coins."** After a successful buy, continue straight into the hint
+    (F4 flow).
+
+**Home (`:app`).**
+12. If `ClaimDailyHintUseCase.isAvailable()` is true, show a "Daily gift — 1 free hint" card with a *Claim* button.
+    After claiming, the card disappears until tomorrow.
+13. When the streak milestone pays out, show a one-time message **"7-day streak! +100 coins"** (event).
+
+**Tests (`commonTest`, fakes).** First completion with 3★ → 25 coins; replay 1★ → 3★ → 10 coins; replay with
+no new stars → 0; pack bonus paid once only; `BuyHintUseCase` fails with 49 coins and changes nothing, succeeds
+with 50 (coins −50, hints +1); daily hint claimable once per local day and again the next day; streak day 7 pays
+100 coins, day 8 pays 0.
+
+---
+
+### M1 — Ads & in-app purchases · Type: MONETIZATION · Status: NEEDS SETUP (developer)
+
+**Decided direction (D5, 2026-12-02); do not implement until the developer completes the setup checklist and
+changes this status.** Builds on F12.
+
+- **Rewarded ads (opt-in only):** (a) "Watch an ad → +1 hint" in the out-of-hints dialog; (b) "Watch an ad →
+  double coins" on the level-complete screen. Max 10 rewarded ads per day.
+- **Interstitials:** only *between* levels, never during play; at most 1 every 4 completed levels and 3 minutes;
+  none during a player's first 10 completed levels; never for players who bought anything.
+- **In-app purchases (Google Play Billing; StoreKit on iOS):** *Remove Ads* (one-time, ~$3.99 — removes
+  interstitials; rewarded ads stay available as an option); hint packs 5 / 20 / 100 (~$0.99 / $2.99 / $9.99,
+  Play local pricing). All level packs stay free at launch.
+- **Offline rule:** gameplay never waits for an ad. With no network, ad buttons are hidden and nothing breaks.
+- **Architecture:** ad/billing SDKs live behind interfaces in `:domain` (`AdService`, `BillingService`) with
+  platform implementations in `androidMain`/`iosMain`; `AGENTS.md`'s "no networking" rule gets an explicit
+  exception for these two SDKs only.
+
+**Developer setup checklist (🧑 before M1 can be READY):** AdMob account + ad unit IDs; Play Console in-app
+products; privacy policy URL; consent (Google UMP) for EEA/UK users; Play "Data safety" form; choose Play target
+audience (recommended 13+, so the app is not in the Families program and its stricter ad rules).
+
+---
+
+### F16 — Expand to 10 dot colors · Type: FEATURE · Status: READY (implement after F12)
+
+**Why (D8a).** Unique-solution levels on bigger boards need ~10 pairs (prototype, F13); the game has 8 colors.
+
+**Steps.** Same pattern as F1:
+1. `DotColor`: add `White` and `Brown` → 10 values.
+2. **Replace all 10 game colors** with the palette decided in D8 (2026-12-02):
+
+   | Color | Hex | | Color | Hex |
+   |---|---|---|---|---|
+   | Red | `#FD1E16` | | Blue | `#5172FA` |
+   | Orange | `#FC982C` | | Purple | `#B57CE7` |
+   | Yellow | `#FEDC34` | | Pink | `#F952B5` |
+   | Green | `#70CC75` | | White | `#F2F3F7` |
+   | Cyan | `#50DFFC` | | Brown | `#9B765B` |
+
+   Add `gameWhite`, `gameBrown` to `ColorLinkColors`, set all ten values, map them in `DotColor.toComposeColor`.
+   Mapper accepts `WHITE` / `BROWN`. Glow = same color at alpha 0.55.
+3. `docs/design-system.md` gameplay color table: replace with the 10 rows above and add: "Palette chosen with
+   `docs/prototypes/palette_check.py` (minimum OKLab distance under normal, protan, deutan and tritan simulation;
+   contrast ≥ 4.5:1 on `#0B1326`). Re-run the script before changing any game color." Remove the sentence saying the
+   first four colors match the refined design.
+4. Every pair also has a `shape` in JSON (CIRCLE, SQUARE, DIAMOND, TRIANGLE, STAR, HEXAGON, PLUS, HEART, RING,
+   CROSS — one per color, fixed mapping in the generator). Add `shape` to `DotPairDto` (optional, default `null`),
+   map to a new domain enum `DotShape`, store on `Dot`. **Do not draw shapes yet** (D3).
+
+---
+
+### F13 — Level generator tool (unique-solution levels) · Type: FEATURE · Status: READY (implement after F16)
+
+**Why (D1, decided 2026-12-02).** Current levels are mostly stripes, and most have several solutions, which breaks
+hints and makes Link IQ unfair. Generated levels with **exactly one solution** fix this and give endless content.
+
+**Reference.** `docs/prototypes/levelgen_prototype.py` is a working Python prototype of the algorithm (read its
+header). Port the algorithm to Kotlin; do not run Python in the build.
+
+**Module.** New JVM-only Gradle module `:tools:levelgen` (Kotlin JVM + `application` plugin), included in
+`settings.gradle.kts`. It is a developer tool, **not shipped** in the app; `AGENTS.md` gets one line: "`:tools:levelgen`
+is an offline developer tool, allowed as an exception to the 4-module rule". It must **not** depend on `:domain`
+(that module has no JVM target); use its own small model classes. Use `kotlinx.serialization` from the version
+catalog for JSON output. No other libraries.
+
+**Algorithm (`Generator.kt`).** All randomness from a `kotlin.random.Random(seed)` passed in, so output is
+reproducible.
+1. *Hamiltonian path:* boustrophedon over the grid, then `rows * cols * 20` backbite moves: with 50 % probability
+   reverse the path; take the last cell, pick a random orthogonal neighbour `q`; if `q` is the second-to-last cell,
+   skip; else reverse the part of the path after `q`.
+2. *Cut* the path into segments of random length 2 or 3 (append a final 1-cell leftover to the previous segment).
+3. *Merge:* repeatedly pick two random segments; if an endpoint of one is orthogonally adjacent to an endpoint of the
+   other, join them (try both orientations). Accept the join only if the joined path is **shortcut-free** (no two
+   non-consecutive cells of the path are orthogonally adjacent). Stop when the segment count equals the target pair
+   count, or after 400 consecutive failed attempts.
+4. *Reject* the candidate if the count ≠ target or any path is shorter than `MIN_PATH_LEN` (3 on 5×5, else 4).
+5. *Uniqueness:* run the solver with `limit = 2` and a time limit of 3 s. Keep the candidate only if it finds exactly
+   1 solution without timing out. Otherwise try a new candidate (max 5 000 candidates per level, then fail loudly).
+
+**Solver (`Solver.kt`).** Counts solutions up to `limit`; also returns `nodes` (search steps). Must include:
+- Colour-by-colour DFS from each pair's start, ordering pairs shortest-path-first.
+- **Most-constrained first:** when extending, if any empty cell or head has exactly one legal option, take it first.
+- **Dead-cell pruning:** every empty cell needs ≥ 2 neighbours that are empty or an open path head/unconnected
+  endpoint.
+- **Reachability pruning:** every unconnected pair's head must still reach its endpoint through empty cells (BFS).
+- **Stranded-region pruning:** every connected region of empty cells must touch at least one unconnected pair whose
+  head *and* endpoint can both reach it.
+- Full-board check at the end (all cells covered).
+Unit tests: the prototype's 7×7 example has exactly 1 solution; a 3×3 with two pairs and a known double solution
+returns 2; an unsolvable board returns 0.
+
+**Difficulty rating** (written into JSON as `difficultyRating`, used by Link IQ, F11):
+`70 + 3 * pairs + (rows * cols) / 5 + min(20, (4 * log2(1 + nodes / (rows * cols)))).toInt()`.
+Within a pack, sort levels by `difficultyRating` ascending, then number them 1..N.
+
+**Output.** One JSON file per pack, same schema as today with `"schemaVersion": 2`: `packId`, `title`,
+`description`, `levels[]` with `id` (`"{packId}_{NNN}"`), `number`, `difficulty` (pack tier name), `gridSize`,
+`pairs[]` (`id`, `color`, `shape`, `start`, `end`), `solution[]` (`pairId`, `path`), `difficultyRating`.
+No `starRules`. Colors are assigned to pairs in a shuffled order from the 10 colors (F16), shapes by fixed mapping.
+
+**CLI.** `./gradlew :tools:levelgen:run --args="packs --out <dir>"` writes all packs (F14) and
+`--args="daily --out <dir>"` writes the daily file (F15). Fixed seed per pack/daily so re-running gives identical
+files. Also `--args="verify --in <dir>"`: re-checks every level in a folder has exactly one solution and prints
+a report.
+
+---
+
+### F14 — Replace the level packs and add pack unlocking · Type: FEATURE · Status: READY (implement after F13)
+
+**Decision (D7, 2026-12-02).** Square boards, max 10×10 (bigger is hard to play on phones). Six packs of 30:
+
+| Pack id | Title | Board | Pairs | Seed |
+|---|---|---|---|---|
+| `warmup` | Warm-up | 5×5 | 4–5 | 1001 |
+| `easy` | Easy | 6×6 | 5–7 | 1002 |
+| `medium` | Medium | 7×7 | 7–9 | 1003 |
+| `hard` | Hard | 8×8 | 9–10 | 1004 |
+| `expert` | Expert | 9×9 | 9–10 | 1005 |
+| `master` | Master | 10×10 | 10 | 1006 |
+
+**Steps.**
+1. Generate the six files with F13 into `data/src/commonMain/composeResources/files/levels/` and **delete** the old
+   `classic.json`, `easy.json`, `medium.json`, `hard.json` (the app is unreleased; old progress ids are simply ignored).
+   Run `verify` on the folder — all levels must report exactly one solution.
+   If the generator cannot produce a pack within its limits, stop and report — do not lower the pair counts or
+   relax the uniqueness rule.
+2. `LevelRepositoryImpl` pack list → `listOf("warmup", "easy", "medium", "hard", "expert", "master")`.
+3. **Pack unlocking:** each pack JSON has `"unlockAfter": "<packId>"` (absent for `warmup`). A pack is unlocked
+   if it has no `unlockAfter` or that pack has at least `PACK_UNLOCK_THRESHOLD = 15` completed levels. Values:
+   easy←warmup, medium←easy, hard←medium, expert←hard, master←expert (F17 adds mixlab←easy). Add optional
+   `unlockAfter` to `LevelPackDto` and a domain `LevelPack(id, title, unlockAfter)` returned by a new
+   `LevelRepository.getPacks()` (ordered). Add `isUnlocked` per pack to the level-selection state; locked pack
+   tabs show a lock and "Complete 15 levels in {previous pack} to unlock". Within a pack, the existing
+   one-after-another unlock stays. `GetContinueLevelUseCase` (F3) skips locked packs.
+4. `GetHintUseCase` (F4) — now that solutions are unique, change the order: (1) a **completed** player path that
+   differs from the solution is definitely wrong → hint that color first; (2) otherwise the first uncompleted color.
+5. Update F2's `LevelContentTest` expectations for the new packs (6 files, up to 10 colors, `difficultyRating`
+   present).
+
+---
+
+### F15 — Daily Puzzle · Type: FEATURE · Status: READY (implement after F14)
+
+**Decision (D6, 2026-12-02).** One puzzle per day, the same for every player, **fully offline**: 730 daily puzzles
+(two years) are generated by F13 and bundled; the day picks the puzzle.
+
+**Steps.**
+1. Generate `daily.json` with F13 (`packId = "daily"`, seed 2001, 730 levels, `"startDate": "2027-01-01"`, ids
+   `daily_0001…daily_0730`). Board by weekday of the date each puzzle is assigned to:
+   Mon/Tue 6×6, Wed/Thu 7×7, Fri 8×8, **Sat 8×8 Mix puzzle with 2 mixers (F17)**, Sun 9×9 (pair counts as in
+   F14/F17). Add optional `startDate` to `LevelPackDto`.
+2. `LevelRepository`: `suspend fun getDailyLevel(epochDay: Long): Level` → index
+   `floorMod(epochDay - startEpochDay, levels.size)`. `getLevel(id)` must also find `daily_*` ids. The daily pack is
+   **not** in `getPackIds()` (not shown in level selection, not used by Continue).
+3. New `GetDailyPuzzleUseCase` (`LevelRepository`, `ProgressRepository`, `Clock`, `TimeZone`) → today's level and
+   whether it is already solved.
+4. Navigation: implement `onNavigateToDailyPuzzle` → open Gameplay with today's daily level id. Home's Daily card
+   shows weekday difficulty ("Friday · 8×8") and a ✓ when solved today.
+5. **Rewards:** first solve of today's daily → `DAILY_PUZZLE_COINS = 30` (add to `Economy`) in addition to F12's
+   normal level coins; it counts for Link IQ like any first completion.
+6. **Streak = consecutive days with the Daily Puzzle solved** (replaces "days the app was opened"). Move the
+   `UpdateStreakUseCase` call from Home start to the daily win; F12's 7-day milestone coins still apply. Home shows
+   the streak flame with the count; if today's daily is not yet solved, show "Solve today's puzzle to keep your
+   streak". The daily reminder notification text becomes "Today's Color Link puzzle is ready — keep your
+   {n}-day streak!"
+7. "Next" on the daily's level-complete screen is hidden (no next daily); show "Come back tomorrow!".
+
+**Tests.** Day index wraps correctly (before start date and after 730 days); same date → same puzzle; daily coins
+paid once per day; streak increments only on consecutive days with a daily solved and resets after a missed day.
+
+---
+
+### F20 — Drawing through another path cuts it · Type: GAMEPLAY · Status: READY (implement after F16)
+
+**Decision (D10, 2026-12-02).** Follow the genre convention: drawing into another color's path **cuts** that path
+instead of being blocked. The cut path is restored if the player backtracks out of it during the same drag.
+
+**Steps.**
+1. `GameplayValidator.validateMove`: entering a cell occupied by a *different* color's path (not a dot, not a mixer)
+   is now `Valid`. Still invalid: other-color dots, mixers that don't accept the color (F17), blocked cells,
+   out of bounds, non-adjacent.
+2. New `:domain → usecase/ApplyCutsUseCase.kt`:
+   `operator fun invoke(pathsAtStrokeStart: List<ColorPath>, active: ColorPath): List<ColorPath>` → for every path of
+   another color, keep `cells.takeWhile { it !in active.cells }`; if anything was removed, set `isCompleted = false`.
+   Paths are always cut from their first cell (the dot side is kept).
+3. `GameplayViewModel`: at `StartPath` store `pathsAtStrokeStart` (the same snapshot pushed to undo history). After
+   every `DragTo`, set `paths = applyCuts(pathsAtStrokeStart, activePath)` — so backtracking automatically restores
+   the other path. On `EndPath`, the result is committed.
+4. A cut does not count as a move for the cut color (F6); redrawing it later does.
+5. `docs/gameplay-rules.md`: replace "A path cannot overlap a different color path / cannot cross another path" with
+   the cutting rule above (paths still never overlap in the final state).
+
+**Tests.** Drawing red through blue's path cuts blue at that cell and marks it incomplete; backtracking in the same
+drag restores blue fully (including `isCompleted`); undo after the stroke restores blue; entering another color's
+dot is still invalid.
+
+---
+
+### F18 — Color-blind mode (shapes on dots) · Type: ACCESSIBILITY · Status: READY (implement after F20)
+
+**Decision (D3, 2026-12-02).** Red-green color deficiency affects about 8 % of men of European ancestry (4–6.5 % of
+Chinese/Japanese men), and even the new palette can't keep 10 colors apart for everyone. Flow Free lists
+"Differentiate Without Color Alone" support, so this is table stakes.
+
+**Steps.**
+1. `Settings`: add `colorBlindMode: Boolean = false` (DataStore key `color_blind_mode`); toggle in Settings under
+   Gameplay: **"Color-blind mode — show a symbol on every dot"**.
+2. Onboarding: add one step with a single toggle card **"Some colors look alike to me"** that sets the same
+   setting (default off, skippable).
+3. `:core → ui/components/ShapeGlyph.kt`: draws each `DotShape` (CIRCLE, SQUARE, DIAMOND, TRIANGLE, STAR, HEXAGON,
+   PLUS, HEART, RING, CROSS) as a Compose `Path` in a given size and color. No images, no icon fonts.
+4. When `colorBlindMode` is on: every endpoint dot shows its glyph centered (dark `#0B1326` at 85 % alpha, ~45 % of
+   the dot diameter); the head of the path being drawn shows the same glyph; the hint overlay shows it on its first
+   cell; mixers (F17) show their two input glyphs.
+5. iOS only (`iosMain`): if the system setting *Differentiate Without Color* is on at first launch, default
+   `colorBlindMode` to `true`.
+
+**Tests.** Settings round-trip; every `DotShape` value has a glyph (exhaustive `when`).
+
+---
+
+### F17 — Color Mixers & the "Mix Lab" pack (signature mechanic) · Type: FEATURE · Status: READY (implement after F14)
+
+**Decision (D2, 2026-12-02).** The game's own mechanic: **two colored lines meet in a mixer and blend into a new
+color.** It fits the name, looks great in screenshots, and isn't in the Flow Free family (which already owns
+Bridges, Hexes, Warps and Shapes).
+
+**Rules.**
+- Fixed mix table: Red + Blue → **Purple**; Red + Yellow → **Orange**; Blue + Yellow → **Green**;
+  Red + White → **Pink**; Blue + White → **Cyan**.
+- A **mixer** sits in one cell and is drawn as a ring in its *output* color with two small pips in its *input*
+  colors. For each mixer, the level has exactly one endpoint dot of each input color, and each of those paths runs
+  from its dot **into the mixer**. Input colors are used nowhere else in the level; the output color is not used by
+  any normal pair in the level.
+- At most 2 mixers per level (possible combinations without reusing inputs: {Red+Yellow, Blue+White} or
+  {Blue+Yellow, Red+White}, or any single mixer).
+- Paths start only from endpoint dots (or resume from a path tip); touching a mixer does nothing. A path entering a
+  mixer that accepts its color completes; any other color is invalid there. Paths never pass *through* a mixer.
+- When both inputs are connected the mixer fills with the output color (short bloom animation + light haptic). If
+  an input is cut (F20) or undone, the mixer empties again.
+- Win: every path complete, every mixer receives both inputs, board full (the mixer cell counts as covered).
+
+**Data (`:domain`, `:data`).**
+1. `Dot`: add `kind: DotKind = DotKind.Endpoint` (`Endpoint`, `Mixer`) and `inputs: Set<DotColor> = emptySet()`.
+   For a mixer, `color` = output color.
+2. JSON: level gets optional `"mixers": [{ "id", "output", "inputs": [..2..], "position" }]`. Input colors appear in
+   `pairs` as usual with `end` = the mixer position; the mapper creates only the `start` endpoint dot for such pairs
+   plus one `Mixer` dot per mixer. Solutions are unchanged (`pairId` → path from dot into the mixer).
+3. `GameplayValidator`: target check — a cell completes color X if it is X's other endpoint dot **or** a mixer
+   whose `inputs` contain X; `allPairsConnected` = every endpoint dot's color has a completed path.
+   `emptyCells` (F10) never reports mixer cells as empty.
+4. F2 `LevelContentTest`: each color has either 2 endpoint dots, or 1 endpoint dot + exactly one mixer listing it;
+   mixer outputs match the mix table; output colors unused by pairs.
+
+**Generator (`:tools:levelgen`, extends F13).**
+5. `mix` mode: for a target of `T` connections and `m` mixers, generate a normal candidate with `T - m` paths;
+   then for each mixer pick a path of length ≥ 5 and an interior cell at least 2 cells from both ends; split the
+   path there into two halves that both end in that cell; color the halves with the mixer's inputs.
+6. Solver: a mixer is a pre-occupied cell that is the target of both its input paths.
+7. Accept only if the level has exactly one solution **and** the mixer is essential: the same board with the two
+   halves merged into one ordinary pair (no mixer) has ≥ 2 solutions. For levels 1–5 of Mix Lab the essential check
+   may be skipped.
+8. Pack `mixlab` ("Mix Lab", seed 1007, `"unlockAfter": "easy"`): levels 1–10 6×6 with 1 mixer, 11–20 7×7 with 1–2
+   mixers, 21–30 8×8 with 2 mixers; total paths per board as in F14. Tab order in level selection:
+   warmup, easy, **mixlab**, medium, hard, expert, master. Mix Lab does not gate Medium.
+9. Regenerate `daily.json` after this item so Saturdays use mix puzzles (F15).
+
+**UI.**
+10. Draw mixers in `GameBoard` (ring + input pips; filled state with output color). First Mix Lab level shows a
+    one-time coach mark: **"Mixers blend colors. Bring the red and blue lines together here to make purple."**
+11. Home: a "New: Mix Lab" badge on the Levels tab until the pack is opened once.
+
+**Tests.** Mapper creates mixer dots; red completes into a red/blue mixer, green is rejected; mixer fills only with
+both inputs and empties when one is cut; win requires both inputs; generator mix mode produces a level that
+`verify` reports as unique.
+
+---
+
+### F19 — Rename the app and set a real application ID · Type: RELEASE · Status: NEEDS SETUP (developer)
+
+**Decision (D13, 2026-12-02): rename before launch.** "Color Link" is used by many existing connect-the-dots apps
+(several on both stores), so it can't be found in search and can't be protected. Also the application ID
+`com.example.colorlink` can't be published — Google Play does not accept `com.example` package names.
+
+**Developer first (🧑):** choose the final name — working recommendation **"Mixwire"** (store title
+"Mixwire: Color Mix Puzzle"; no existing puzzle app found under that name in a quick search, 2026-12-02) — then do a
+trademark search (USPTO/WIPO + Pakistan IPO), check both stores and the domain, and pick the application ID
+(e.g. `com.<yourdomain>.mixwire`). Never use "Flow" anywhere user-facing (trademark of Big Duck Games).
+
+**Agent, once READY:** update `applicationId` (keep Kotlin `namespace`/packages unchanged), Android `app_name`, iOS
+display name, splash/onboarding/Home titles, notification text, `AGENTS.md` and docs titles; rename drawable
+`flow_logo` → `app_logo`. Keep `"Link IQ"` as is unless told otherwise.
+
+---
+
 ### V1–V3 — Already fixed by the KMP migration · Status: VERIFY ONLY
 
 Confirm these are in place; do not re-implement:
@@ -347,6 +710,16 @@ Confirm these are in place; do not re-implement:
 | D11a | Add an **IQ gauge** driven by moves, persistent across levels, with deductions for wrong moves. | 2026-12-02 |
 | D9c | Stars = Solved / Perfect (no wasted moves, no slack) / Fast (under par time). Hints don't affect stars. Undo doesn't reduce moves; Restart keeps moves and time (F6). | 2026-12-02 |
 | D11b | Name **"Link IQ"**, start 100, range 70–160, tiers Curious → Genius. Wrong move = wasted move. Rises *and* falls (Elo-style), weighted by level difficulty; only first completion counts; losses capped at −3, gains at +8. Live level score shown during play. Full spec in F11. | 2026-12-02 |
+| D5 | **Economy:** coins are earned only by play (10 per first solve, +5 per new star, +50 per finished pack, +100 per 7-day streak); 1 hint = 50 coins; 1 free hint per day; start with 5 hints. Works fully offline (F12). **Monetization later (M1):** opt-in rewarded ads (hint, double coins), capped between-level interstitials only, Remove Ads + hint packs; all level packs free at launch. | 2026-12-02 |
+| D1 | **Levels are generated offline** by a Kotlin tool (`:tools:levelgen`) and bundled; every level has **exactly one solution**, verified by a solver. Method: random Hamiltonian path → small segments → merge into shortcut-free paths → uniqueness check (prototyped, F13). | 2026-12-02 |
+| D7 | Six packs of 30 square levels: Warm-up 5×5, Easy 6×6, Medium 7×7, Hard 8×8, Expert 9×9, Master 10×10 (+ Mix Lab, D2). A pack unlocks after 15 levels of the pack it follows. Old level files are replaced (F14). | 2026-12-02 |
+| D6 | **Daily Puzzle:** 730 bundled, offline; same puzzle for everyone by date; difficulty by weekday (Mon 6×6 → Sun 9×9, Saturday = mix puzzle); +30 coins; the **streak counts days with the daily solved** (F15). | 2026-12-02 |
+| D8a | Palette grows to **10 colors** (adds White, Brown); every pair also carries a shape in data (F16). | 2026-12-02 |
+| D2 | **Signature mechanic: Color Mixers** — two lines meet in a mixer and blend (Red+Blue→Purple, etc.). Launches as the "Mix Lab" pack (after Easy) and on Saturday dailies (F17). | 2026-12-02 |
+| D3 | **Color-blind mode:** optional symbol on every dot (10 shapes), offered in onboarding; on iOS follows the system "Differentiate Without Color" setting (F18). | 2026-12-02 |
+| D8 | **Palette re-tuned** for the dark background and color-vision deficiency (hex values in F16; check script in `docs/prototypes/palette_check.py`). | 2026-12-02 |
+| D10 | **Drawing through another path cuts it**; the cut path is restored if you backtrack in the same drag (F20). | 2026-12-02 |
+| D13 | **Rename before launch** ("Color Link" is crowded); working name "Mixwire", pending trademark check; replace `com.example` application ID (F19). | 2026-12-02 |
 | D4a | Tone: **light challenge** — stars, par time and Link IQ, but no lives, no fail states, no forced timers. | 2026-12-02 |
 
 ---
@@ -355,28 +728,40 @@ Confirm these are in place; do not re-implement:
 
 Ideas being matured with the developer. Agents must ignore this section.
 
-- **D1 — Level generation & quality.** Build a generator + solver (in `:domain`, pure Kotlin) that produces levels
-  with a **unique solution** and real difficulty (forced moves, path length, turns), replacing striped levels.
-  The solver also gives correct hints for any valid partial board and enables seeded daily puzzles.
-  Open: generate at build time (bundled JSON) vs. on device; how to grade difficulty.
-- **D2 — Signature mechanic.** Something Flow Free doesn't have, matching the name "Color Link". Candidates:
-  color mixing (a purple dot needs a red and a blue path to meet), bridges, warp cells, one-way cells,
-  must-pass cells, hex grid.
-- **D3 — Accessibility.** JSON already gives each pair a `shape` (CIRCLE, DIAMOND, SQUARE, …) that the app ignores.
-  Drawing shapes on dots (optional colorblind mode) could be a differentiator.
+- **D1 — Level generation — DECIDED (see log, F13).** Build-time generation chosen over on-device: no solver
+  cost on phones, every level is verified before shipping, works offline, reproducible by seed. Prototype finding
+  (2026-12-02): random long paths almost always touch themselves and produce multiple solutions; building
+  *shortcut-free* paths from small merged segments made nearly every solvable candidate unique. More pairs on bigger
+  boards also helps (8×8: 9–10 pairs fast, 8 pairs ~130 candidates per level). Follow-ups: calibrate
+  `difficultyRating` against real solve times; consider rectangular (portrait) boards later.
+- **D2 — Signature mechanic — DECIDED (see log, F17).** Rationale: Big Duck Games already ships Bridges, Hexes,
+  Warps and Shapes as separate Flow Free games, so those twists are taken. Color mixing matches the name and the neon
+  look. It is not completely new — small apps such as Splish (iOS) and Mixed Dots (itch.io) mix colors in
+  connect-the-dots — so the advantage comes from combining it with unique-solution levels, Link IQ and the daily.
+  A review of a same-named clone said it was "exactly like every other connect-the-pipe games", which is the
+  problem this solves. Follow-ups: splitters (one color splitting into two) as a later pack.
+- **D3 — Accessibility — DECIDED (see log, F18).**
 - **D4 — Tone — DECIDED: light challenge (see log).** Previous note: Today there are timer, stars, coins and streaks with no clear purpose.
   Pick a direction (zen: no timer/pressure; or challenge: efficiency stars, streaks, daily).
-- **D5 — Economy.** What coins are for, how hints are earned (per level, per pack, daily), monetization (ads/IAP?).
-- **D6 — Daily Puzzle.** Seeded by date (works offline, same puzzle for everyone), streak tied to daily completion?
-- **D7 — Pack structure & progression.** Classic (Beginner→Master) overlaps Easy/Medium/Hard. "Hard" is mostly
-  bigger boards (up to 14×15 with only 8 pairs), not harder logic. Decide pack order, unlock rules, pair counts.
-- **D8 — Palette for 8 colors.** Current Red `#FFB4AB` is a pale salmon close to Orange/Pink. Re-tune all 8 for
-  contrast on the dark background (and with D3 shapes).
+- **D5 — Economy — DECIDED (see log, F12, M1).** Rationale: Flow Free, the market leader, sells "Remove Ads"
+  bundles and hint packs (e.g. 100 hints for $9.99) and gives free hints for watching videos; its reviews complain
+  most about pop-up ads mid-game and ads with sound — hence "between levels only" and strict caps. Industry
+  surveys show most mobile players prefer opt-in rewarded ads to forced ads, and hints are the natural rewarded
+  placement in puzzle games. Coins are earned for *quality* (new stars), which reinforces stars and Link IQ.
+  Follow-ups: spend coins on cosmetic path/board themes (ties to D8); tune numbers after playtesting.
+- **D6 — Daily Puzzle — DECIDED (see log, F15).** Follow-ups: past-days archive; regenerate the next 730 before
+  the bundle runs out (2028-12-31 with the current start date — it wraps around safely meanwhile).
+- **D7 — Pack structure — DECIDED (see log, F14).** Follow-ups: themed or bonus packs later (possible IAP or
+  coin unlocks, D5); a 12×12 "Jumbo" pack for tablets if the solver stays fast.
+- **D8 — Palette — DECIDED (see log, F16).** Result vs. the old pastel colors (smallest OKLab distance between any
+  two colors): normal vision 0.072 → 0.146, deutan 0.013 → 0.073, protan 0.020 → 0.076, tritan 0.036 → 0.097; every
+  color ≥ 4.5:1 contrast on the background. Hard pairs that remain for color-blind players (e.g. Orange/Green under
+  deutan) are covered by F18 shapes.
 - **D9 — Stars & hints — DECIDED (see log, F6).** Follow-up: tune par-time constants after playtesting.
-- **D10 — Path cutting.** Drawing into another color's path is currently blocked. Flow Free instead cuts the other
-  path. Which feels better?
-- **D12 — Full-board fill rule — DECIDED (see log, F10).** Follow-up still open under D7/D1: more pairs on big
-  boards so filling is a puzzle, not a chore.
+- **D10 — Path cutting — DECIDED (see log, F20).** Matches the genre convention (in Flow-style games crossing a
+  line breaks the existing one, which then has to be redrawn).
+- **D13 — App name — DECIDED: rename (see log, F19).** Final name is the developer's call after a trademark check.
+- **D12 — Full-board fill rule — DECIDED (see log, F10).** Pair counts per board size fixed in F14.
 - **D11 — Link IQ — DECIDED (see log, F11).** Rationale: market leaders use their own named, rising-and-falling
   skill scores (Lumosity "LPI", renamed from "Brain Performance Index"; Elevate "EPQ" 0–5000 with tiers) and state
   they are not intelligence scores; the FTC fined Lumosity $2M (2016) over unsupported brain-benefit claims.

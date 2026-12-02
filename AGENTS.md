@@ -1,9 +1,9 @@
-AGENTS.md — Color Link Android Project Instructions
+AGENTS.md — Color Link Project Instructions
 Project role
-You are an Android Studio coding agent building Color Link, a premium offline-first Android puzzle game where users connect matching colored dots with continuous paths until the board is fully filled.
-The project must be implemented as a production-ready Android app using:
+You are an Android Studio coding agent building Color Link, a premium offline-first puzzle game where users connect matching colored dots with continuous paths until the board is fully filled.
+The project must be implemented as a production-ready Kotlin Multiplatform (Android + iOS) app using:
 Kotlin
-Jetpack Compose
+Compose Multiplatform
 MVI-style state management
 Clean Architecture principles
 Koin for dependency injection
@@ -41,20 +41,20 @@ The goal is to keep the app clean and scalable without over-engineering the firs
 ---
 Module responsibilities
 `:app`
-Contains app-level Android code and feature UI packages.
+Contains shared UI and app-level Android/iOS platform code.
 Responsibilities:
-`MainActivity`
-Application class
-Compose navigation graph
-Koin startup and DI aggregation
-Feature screens
-Feature ViewModels
-Feature MVI contracts
-App-level routing
-Screen-level state collection
+`MainActivity` (androidMain) / `MainViewController` (iosMain)
+Application class (androidMain)
+Compose navigation graph (commonMain)
+Koin startup `initKoin()` and DI aggregation (commonMain)
+Feature screens (commonMain)
+Feature ViewModels (commonMain)
+Feature MVI contracts (commonMain)
+App-level routing (commonMain)
+Screen-level state collection (commonMain)
 Recommended package structure:
 ```text
-app/src/main/java/com/example/colorlink/
+app/src/commonMain/kotlin/com/example/colorlink/
   app/
   di/
   navigation/
@@ -105,7 +105,7 @@ Design-system components
 Shared animation helpers
 Recommended package structure:
 ```text
-core/src/main/java/com/example/colorlink/core/
+core/src/commonMain/kotlin/com/example/colorlink/core/
   mvi/
   common/
   ui/
@@ -128,7 +128,7 @@ Move validation
 Board/path rules
 Recommended package structure:
 ```text
-domain/src/main/java/com/example/colorlink/domain/
+domain/src/commonMain/kotlin/com/example/colorlink/domain/
   model/
   repository/
   usecase/
@@ -147,7 +147,7 @@ UI state classes
 `:data`
 Contains offline-first local data implementations.
 Responsibilities:
-Local JSON level loading
+Local JSON level loading via Compose Resources
 Assets reader
 DTOs
 Mappers
@@ -157,8 +157,7 @@ Repository implementations
 Local data sources
 Recommended package structure:
 ```text
-data/src/main/java/com/example/colorlink/data/
-  local/
+data/src/commonMain/kotlin/com/example/colorlink/data/
   assets/
   datastore/
   dto/
