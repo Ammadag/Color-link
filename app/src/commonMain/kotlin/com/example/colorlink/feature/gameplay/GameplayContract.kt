@@ -2,6 +2,7 @@ package com.example.colorlink.feature.gameplay
 
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
+import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
 
 data class GameplayState(
@@ -11,12 +12,16 @@ data class GameplayState(
     val paths: List<ColorPath> = emptyList(),
     val activePath: ColorPath? = null,
     val hintPath: ColorPath? = null,
+    val lastMovedColor: DotColor? = null,
     val moveCount: Int = 0,
     val hintCount: Int = 0,
     val isPaused: Boolean = false,
     val isCompleted: Boolean = false,
     val timeSeconds: Int = 0,
+    val parSeconds: Int = 0,
     val stars: Int = 0,
+    val perfect: Boolean = false,
+    val fast: Boolean = false,
     val bestMoves: Int? = null,
     val errorMessage: String? = null,
     val invalidMoveMessage: String? = null,

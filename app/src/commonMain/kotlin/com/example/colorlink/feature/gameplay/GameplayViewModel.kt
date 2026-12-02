@@ -4,9 +4,11 @@ import com.example.colorlink.core.mvi.StateViewModel
 import com.example.colorlink.domain.logic.GameplayValidator
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
+import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.usecase.CalculateParTimeUseCase
 import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
@@ -22,6 +24,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 
+private data class HistorySnapshot(
+    val paths: List<ColorPath>,
+    val lastMovedColor: DotColor?
+)
+
 class GameplayViewModel(
     private val levelRepository: LevelRepository,
     private val progressRepository: ProgressRepository,
@@ -29,6 +36,7 @@ class GameplayViewModel(
     private val validateMoveUseCase: ValidateMoveUseCase,
     private val checkWinConditionUseCase: CheckWinConditionUseCase,
     private val calculateStarsUseCase: CalculateStarsUseCase,
+    private val calculateParTimeUseCase: CalculateParTimeUseCase,
     private val interpolateCellsUseCase: InterpolateCellsUseCase,
     private val useHintUseCase: UseHintUseCase,
     private val getHintUseCase: GetHintUseCase,
@@ -37,7 +45,7 @@ class GameplayViewModel(
     private val getUserStatsUseCase: GetUserStatsUseCase
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
 
-    private val history = ArrayDeque<List<ColorPath>>()
+    private val history = ArrayDeque<HistorySnapshot>()
     private var timerJob: Job? = null
 
     init {
@@ -82,6 +90,7 @@ class GameplayViewModel(
                 val level = levelRepository.getLevel(levelId)
                 val progress = progressRepository.getLevelProgress(levelId)
                 val nextId = getNextLevelUseCase(level)
+                val parSecs = calculateParTimeUseCase(level)
 
                 updateState {
                     copy(
@@ -92,8 +101,10 @@ class GameplayViewModel(
                         activePath = null,
                         hintPath = null,
                         emptyCellsHint = emptySet(),
+                        lastMovedColor = null,
                         moveCount = 0,
                         timeSeconds = 0,
+                        parSeconds = parSecs,
                         bestMoves = progress?.bestMoves,
                         isCompleted = false
                     )
@@ -140,7 +151,7 @@ class GameplayViewModel(
         val (newPaths, activePath) = startPathUseCase(level, state.value.paths, position)
 
         if (activePath != null) {
-            history.addLast(state.value.paths)
+            history.addLast(HistorySnapshot(state.value.paths, state.value.lastMovedColor))
             updateState {
                 copy(
                     paths = newPaths,
@@ -173,12 +184,15 @@ class GameplayViewModel(
 
                 is MoveResult.Completed -> {
                     updatedPaths = updatedPaths + result.completedPath
+                    val color = result.completedPath.color
+                    val isNewColor = color != state.value.lastMovedColor
                     updateState {
                         copy(
                             paths = updatedPaths,
                             activePath = null,
                             hintPath = if (hintPath?.color == result.completedPath.color) null else hintPath,
-                            moveCount = moveCount + 1
+                            moveCount = if (isNewColor) moveCount + 1 else moveCount,
+                            lastMovedColor = color
                         )
                     }
                     checkWin(updatedPaths)
@@ -200,12 +214,15 @@ class GameplayViewModel(
         if (state.value.activePath != null) {
             val active = state.value.activePath!!
             val updatedPaths = state.value.paths + active
+            val color = active.color
+            val isNewColor = color != state.value.lastMovedColor
             updateState {
                 copy(
                     paths = updatedPaths,
                     activePath = null,
                     hintPath = if (hintPath?.color == active.color) null else hintPath,
-                    moveCount = moveCount + 1
+                    moveCount = if (isNewColor) moveCount + 1 else moveCount,
+                    lastMovedColor = color
                 )
             }
             checkWin(updatedPaths)
@@ -216,16 +233,18 @@ class GameplayViewModel(
         val level = state.value.level ?: return
         val isWon = checkWinConditionUseCase(level, paths)
         if (isWon) {
-            val stars = calculateStarsUseCase(level, state.value.moveCount)
+            val starResult = calculateStarsUseCase(level, state.value.moveCount, state.value.timeSeconds)
             updateState {
                 copy(
                     isCompleted = true,
-                    stars = stars,
+                    stars = starResult.stars,
+                    perfect = starResult.perfect,
+                    fast = starResult.fast,
                     emptyCellsHint = emptySet()
                 )
             }
             stopTimer()
-            saveProgress(stars)
+            saveProgress(starResult.stars)
             emitEvent(GameplayEvent.ShowLevelComplete)
             emitEvent(GameplayEvent.PlayWinAnimation)
         } else if (GameplayValidator.allPairsConnected(level, paths)) {
@@ -255,13 +274,13 @@ class GameplayViewModel(
 
     private fun undo() {
         if (history.isNotEmpty() && !state.value.isCompleted) {
-            val previousPaths = history.removeLast()
+            val snapshot = history.removeLast()
             updateState {
                 copy(
-                    paths = previousPaths,
+                    paths = snapshot.paths,
+                    lastMovedColor = snapshot.lastMovedColor,
                     activePath = null,
-                    emptyCellsHint = emptySet(),
-                    moveCount = maxOf(0, moveCount - 1)
+                    emptyCellsHint = emptySet()
                 )
             }
         }
@@ -274,8 +293,7 @@ class GameplayViewModel(
                 activePath = null,
                 hintPath = null,
                 emptyCellsHint = emptySet(),
-                moveCount = 0,
-                timeSeconds = 0,
+                lastMovedColor = null,
                 isCompleted = false
             )
         }

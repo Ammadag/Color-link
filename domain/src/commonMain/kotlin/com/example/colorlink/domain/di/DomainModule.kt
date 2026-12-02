@@ -9,7 +9,8 @@ val domainModule = module {
     factory { ValidateMoveUseCase() }
     factory { CheckWinConditionUseCase() }
     factory { StartPathUseCase() }
-    factory { CalculateStarsUseCase() }
+    factory { CalculateParTimeUseCase() }
+    factory { CalculateStarsUseCase(get()) }
     factory { InterpolateCellsUseCase() }
     factory { GetSettingsUseCase(get()) }
     factory { GetLevelsWithProgressUseCase(get(), get()) }

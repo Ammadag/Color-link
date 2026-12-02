@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -172,8 +173,12 @@ fun GameplayScreen(
         ) {
             LevelCompleteOverlay(
                 stars = state.stars,
-                time = formatTime(state.timeSeconds),
+                timeSeconds = state.timeSeconds,
+                parSeconds = state.parSeconds,
                 moves = state.moveCount,
+                pairs = state.level?.dots?.map { it.color }?.distinct()?.size ?: 0,
+                perfect = state.perfect,
+                fast = state.fast,
                 best = state.bestMoves ?: state.moveCount,
                 hasNextLevel = state.nextLevelId != null,
                 onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
@@ -187,8 +192,12 @@ fun GameplayScreen(
 @Composable
 private fun LevelCompleteOverlay(
     stars: Int,
-    time: String,
+    timeSeconds: Int,
+    parSeconds: Int,
     moves: Int,
+    pairs: Int,
+    perfect: Boolean,
+    fast: Boolean,
     best: Int,
     hasNextLevel: Boolean,
     onNextLevel: () -> Unit,
@@ -235,34 +244,29 @@ private fun LevelCompleteOverlay(
 
                 Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
 
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ColorLinkTheme.shapes.large)
                         .background(Color.White.copy(alpha = 0.05f))
-                        .padding(ColorLinkTheme.spacing.stackMd)
+                        .padding(ColorLinkTheme.spacing.stackMd),
+                    verticalArrangement = Arrangement.spacedBy(ColorLinkTheme.spacing.unit * 2)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatItem(label = "TIME", value = time)
-                        Box(
-                            modifier = Modifier
-                                .width(1.sdp())
-                                .height(20.sdp())
-                                .background(Color.White.copy(alpha = 0.1f))
-                        )
-                        StatItem(label = "MOVES", value = moves.toString())
-                        Box(
-                            modifier = Modifier
-                                .width(1.sdp())
-                                .height(20.sdp())
-                                .background(Color.White.copy(alpha = 0.1f))
-                        )
-                        StatItem(label = "BEST", value = best.toString(), isHighlight = true)
-                    }
+                    Text(
+                        text = "★ Solved ✓",
+                        style = ColorLinkTheme.typography.labelLg,
+                        color = ColorLinkTheme.colors.onSurface
+                    )
+                    Text(
+                        text = "★ Perfect — $moves / $pairs moves ${if (perfect) "✓" else "✗"}",
+                        style = ColorLinkTheme.typography.labelLg,
+                        color = if (perfect) ColorLinkTheme.colors.gameCyan else ColorLinkTheme.colors.onSurfaceVariant
+                    )
+                    Text(
+                        text = "★ Fast — ${formatTime(timeSeconds)} / par ${formatTime(parSeconds)} ${if (fast) "✓" else "✗"}",
+                        style = ColorLinkTheme.typography.labelLg,
+                        color = if (fast) ColorLinkTheme.colors.gameCyan else ColorLinkTheme.colors.onSurfaceVariant
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
@@ -401,9 +405,13 @@ fun LevelCompleteOverlayPreview() {
     ColorLinkTheme {
         LevelCompleteOverlay(
             stars = 3,
-            time = "0:45",
-            moves = 12,
-            best = 10,
+            timeSeconds = 45,
+            parSeconds = 40,
+            moves = 4,
+            pairs = 4,
+            perfect = true,
+            fast = false,
+            best = 4,
             hasNextLevel = true,
             onNextLevel = {},
             onReplay = {},

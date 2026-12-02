@@ -2,13 +2,11 @@ package com.example.colorlink.data.mapper
 
 import com.example.colorlink.data.model.LevelDto
 import com.example.colorlink.data.model.PositionDto
-import com.example.colorlink.data.model.StarRulesDto
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
-import com.example.colorlink.domain.model.StarRules
 
 fun LevelDto.toDomain(packId: String = "classic"): Level {
     return Level(
@@ -31,7 +29,7 @@ fun LevelDto.toDomain(packId: String = "classic"): Level {
                 )
             )
         },
-        starRules = starRules?.toDomain(),
+        parSeconds = parSeconds,
         solutions = solution?.map { solDto ->
             val pair = pairs.find { it.id == solDto.pairId }
                 ?: throw IllegalArgumentException("Solution references unknown pair: ${solDto.pairId}")
@@ -45,11 +43,6 @@ fun LevelDto.toDomain(packId: String = "classic"): Level {
 }
 
 fun PositionDto.toDomain(): BoardPosition = BoardPosition(row = row, column = col)
-
-fun StarRulesDto.toDomain(): StarRules = StarRules(
-    threeStarsMaxMoves = threeStarsMaxMoves,
-    twoStarsMaxMoves = twoStarsMaxMoves
-)
 
 fun String.toDotColor(): DotColor = try {
     DotColor.valueOf(this.lowercase().replaceFirstChar { it.uppercase() })

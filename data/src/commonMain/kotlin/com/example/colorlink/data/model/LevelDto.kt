@@ -18,6 +18,7 @@ data class LevelDto(
     val gridSize: GridSizeDto,
     val pairs: List<DotPairDto>,
     val starRules: StarRulesDto? = null,
+    val parSeconds: Int? = null,
     val solution: List<SolutionPathDto>? = null
 )
 

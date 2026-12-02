@@ -13,6 +13,7 @@ val gameplayModule = module {
             validateMoveUseCase = get(),
             checkWinConditionUseCase = get(),
             calculateStarsUseCase = get(),
+            calculateParTimeUseCase = get(),
             interpolateCellsUseCase = get(),
             useHintUseCase = get(),
             getHintUseCase = get(),
