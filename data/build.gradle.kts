@@ -28,13 +28,14 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     
     // DataStore for progress/settings
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation(libs.androidx.datastore.preferences.core)
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
 
     // Koin Android for androidContext()
     implementation(libs.koin.android)
 
     testImplementation(libs.junit)
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
-    testImplementation("io.mockk:mockk:1.13.11")
-    testImplementation("app.cash.turbine:turbine:1.1.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
 }
