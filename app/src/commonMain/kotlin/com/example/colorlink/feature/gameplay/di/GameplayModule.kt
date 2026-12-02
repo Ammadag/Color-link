@@ -17,7 +17,8 @@ val gameplayModule = module {
             useHintUseCase = get(),
             getHintUseCase = get(),
             saveLevelProgressUseCase = get(),
-            getNextLevelUseCase = get()
+            getNextLevelUseCase = get(),
+            getUserStatsUseCase = get()
         )
     }
 }

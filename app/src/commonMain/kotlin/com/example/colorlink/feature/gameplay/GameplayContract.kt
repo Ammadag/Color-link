@@ -12,7 +12,7 @@ data class GameplayState(
     val activePath: ColorPath? = null,
     val hintPath: ColorPath? = null,
     val moveCount: Int = 0,
-    val hintCount: Int = 3,
+    val hintCount: Int = 0,
     val isPaused: Boolean = false,
     val isCompleted: Boolean = false,
     val timeSeconds: Int = 0,

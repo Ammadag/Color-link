@@ -9,6 +9,7 @@ import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
 import com.example.colorlink.domain.usecase.GetNextLevelUseCase
+import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
@@ -62,6 +63,7 @@ class GameplayViewModelTest {
     private val getHintUseCase = GetHintUseCase()
     private val saveLevelProgressUseCase = SaveLevelProgressUseCase(progressRepository, fixedClock)
     private val getNextLevelUseCase = GetNextLevelUseCase(levelRepository)
+    private val getUserStatsUseCase = GetUserStatsUseCase(userStatsRepository)
 
     private lateinit var viewModel: GameplayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -80,7 +82,8 @@ class GameplayViewModelTest {
             useHintUseCase = useHintUseCase,
             getHintUseCase = getHintUseCase,
             saveLevelProgressUseCase = saveLevelProgressUseCase,
-            getNextLevelUseCase = getNextLevelUseCase
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase
         )
     }
 
@@ -172,5 +175,15 @@ class GameplayViewModelTest {
         assertEquals(0, viewModel.state.value.paths.size)
         assertEquals(0, viewModel.state.value.moveCount)
         assertFalse(viewModel.state.value.isCompleted)
+    }
+
+    @Test
+    fun hintNotConsumedWhenNoSuggestionExists() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        val initialHints = userStatsRepository.statsFlow.value.hints
+
+        viewModel.handleIntent(GameplayIntent.UseHint) // tinyLevel has no solutions defined in fake
+
+        assertEquals(initialHints, userStatsRepository.statsFlow.value.hints)
     }
 }

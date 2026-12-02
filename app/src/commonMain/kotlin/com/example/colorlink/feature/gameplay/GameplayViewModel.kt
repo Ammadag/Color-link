@@ -10,6 +10,7 @@ import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
 import com.example.colorlink.domain.usecase.GetNextLevelUseCase
+import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
@@ -17,6 +18,7 @@ import com.example.colorlink.domain.usecase.UseHintUseCase
 import com.example.colorlink.domain.usecase.ValidateMoveUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 
 class GameplayViewModel(
@@ -30,11 +32,16 @@ class GameplayViewModel(
     private val useHintUseCase: UseHintUseCase,
     private val getHintUseCase: GetHintUseCase,
     private val saveLevelProgressUseCase: SaveLevelProgressUseCase,
-    private val getNextLevelUseCase: GetNextLevelUseCase
+    private val getNextLevelUseCase: GetNextLevelUseCase,
+    private val getUserStatsUseCase: GetUserStatsUseCase
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
 
     private val history = ArrayDeque<List<ColorPath>>()
     private var timerJob: Job? = null
+
+    init {
+        observeUserStats()
+    }
 
     override fun handleIntent(intent: GameplayIntent) {
         when (intent) {
@@ -51,6 +58,14 @@ class GameplayViewModel(
             GameplayIntent.LevelCompleteNextLevelClicked -> navigateToNextLevel()
             GameplayIntent.LevelCompleteReplayClicked -> restart()
             GameplayIntent.LevelCompleteLevelsClicked -> emitEvent(GameplayEvent.NavigateToLevelSelection)
+        }
+    }
+
+    private fun observeUserStats() {
+        launchSafely {
+            getUserStatsUseCase().collectLatest { stats ->
+                updateState { copy(hintCount = stats.hints) }
+            }
         }
     }
 
@@ -257,15 +272,17 @@ class GameplayViewModel(
         val level = state.value.level ?: return
         if (state.value.isCompleted) return
 
+        val suggestion = getHintUseCase(level, state.value.paths)
+        if (suggestion == null) {
+            emitEvent(GameplayEvent.ShowError("No hint available"))
+            return
+        }
+
         launchSafely {
             val success = useHintUseCase()
             if (success) {
-                val suggestion = getHintUseCase(level, state.value.paths)
                 updateState {
-                    copy(
-                        hintPath = suggestion,
-                        hintCount = hintCount - 1
-                    )
+                    copy(hintPath = suggestion)
                 }
             }
         }

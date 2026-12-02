@@ -1,0 +1,72 @@
+package com.example.colorlink.domain.usecase
+
+import com.example.colorlink.domain.model.BoardPosition
+import com.example.colorlink.domain.model.ColorPath
+import com.example.colorlink.domain.model.Dot
+import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.Level
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class GetHintUseCaseTest {
+
+    private val redSolution = ColorPath(
+        color = DotColor.Red,
+        cells = listOf(BoardPosition(0, 0), BoardPosition(0, 1)),
+        isCompleted = true
+    )
+    private val blueSolution = ColorPath(
+        color = DotColor.Blue,
+        cells = listOf(BoardPosition(1, 0), BoardPosition(1, 1)),
+        isCompleted = true
+    )
+
+    private val level = Level(
+        id = "test_level",
+        number = 1,
+        rows = 2,
+        columns = 2,
+        dots = listOf(
+            Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+            Dot("r2", DotColor.Red, BoardPosition(0, 1)),
+            Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+            Dot("b2", DotColor.Blue, BoardPosition(1, 1))
+        ),
+        solutions = listOf(redSolution, blueSolution)
+    )
+
+    private val useCase = GetHintUseCase()
+
+    @Test
+    fun prefersUncompletedColor() {
+        val userRedPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
+        val currentPaths = listOf(userRedPath)
+
+        val hint = useCase(level, currentPaths)
+
+        assertEquals(DotColor.Blue, hint?.color)
+        assertEquals(blueSolution, hint)
+    }
+
+    @Test
+    fun ignoresCompletedPathDifferingFromSolutionWhileUncompletedColorsExist() {
+        // Red is completed differently from solution
+        val altRedPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(1, 0), BoardPosition(0, 1)), isCompleted = true)
+        val currentPaths = listOf(altRedPath)
+
+        val hint = useCase(level, currentPaths)
+
+        // Should hint Blue first, because Blue is uncompleted
+        assertEquals(DotColor.Blue, hint?.color)
+    }
+
+    @Test
+    fun returnsNullWhenAllCompletedMatchingSolutions() {
+        val currentPaths = listOf(redSolution, blueSolution)
+
+        val hint = useCase(level, currentPaths)
+
+        assertNull(hint)
+    }
+}
