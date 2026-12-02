@@ -14,8 +14,8 @@ Last updated: 2026-12-02
 
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
-2. Implement **only items whose Status is `READY`**, in the order they appear in §2. Skip `NEEDS DECISION`
-   and everything in §4 (Discussion backlog).
+2. Implement **only items whose Status is `READY`**, in this order: **F1, F2, F3, F4, F5, F9, F10, F6, F11, F12**.
+   Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
    stay in `:domain`; no business logic in composables or ViewModels.
 4. **Paths** below are written post-migration and shortened. `:domain → usecase/Foo.kt` means
@@ -165,7 +165,7 @@ suggestion exists.
 
 ---
 
-### F6 — Stars are always 3; replace with moves + time stars · Severity: HIGH · Status: NEEDS DECISION (thresholds, see D9)
+### F6 — Stars are always 3; replace with moves + time stars · Severity: HIGH · Status: READY (implement after F9)
 
 **Problem.** `starRules.threeStarsMaxMoves` in JSON equals the cell count (16 on 4×4, 81 on 9×9), while `moveCount`
 counts strokes, so every win is 3 stars. Also every stroke counts, even continuing the same color.
@@ -176,11 +176,15 @@ counts strokes, so every win is 3 stars. Also every stroke counts, even continui
 1. A **move** = a stroke of a different color than the previous stroke. Continuing the same color does not count.
    Track `lastMovedColor: DotColor?` in `GameplayState`; increment `moveCount` on stroke end/completion only when
    `color != lastMovedColor`, then set `lastMovedColor = color`.
-2. Undo history stores a snapshot `(paths, moveCount, lastMovedColor)` and restores all three. Restart resets them.
+2. **Undo** restores `paths` and `lastMovedColor` from the history snapshot but does **not** reduce `moveCount`
+   (an undo is a correction, so redrawing counts as a move — prevents undo from erasing wasted moves).
+   **Restart** clears all paths and sets `lastMovedColor = null`, but **keeps** `moveCount`, the timer and hints used
+   for this visit (prevents "peek, restart, play perfect"). Loading a level (including Replay from the complete
+   screen or the level list) resets everything.
 3. `pairs = level.dots.map { it.color }.distinct().size`. **Wasted moves** = `max(0, moveCount - pairs)`
-   (also used by the IQ gauge, D11).
+   (also used by Link IQ, F11).
 
-**Steps (stars — proposed, pending approval):** each star has one clear meaning, shown on the level-complete screen.
+**Steps (stars — decided D9, 2026-12-02):** each star has one clear meaning, shown on the level-complete screen.
 4. New `:domain → usecase/CalculateParTimeUseCase.kt`: `parSeconds = rows * columns * 1 + pairs * 3`
    (constants `SECONDS_PER_CELL = 1`, `SECONDS_PER_PAIR = 3` in one place; to be tuned by playtesting).
    If a level has an optional `parSeconds` in JSON, use that instead.
@@ -195,17 +199,16 @@ counts strokes, so every win is 3 stars. Also every stroke counts, even continui
 7. `GameplayState` gets `parSeconds`, `perfect`, `fast`. Level-complete UI shows three rows:
    "Solved ✓", "Perfect — 5 / 5 moves ✓/✗", "Fast — 0:42 / par 0:40 ✓/✗".
 8. Time counts only while unpaused and in the foreground (requires F9).
-9. Tests: 4 pairs, par 40 s → (4 moves, 30 s) = 3★; (4, 50) = 2★ perfect; (6, 30) = 2★ fast; (6, 50) = 1★;
-   same-color continuation does not increase moves; undo restores moves.
-
-Open questions (D9): allow 1 wasted move of slack for "Perfect" on big boards? Does using a hint remove a star?
+9. Hints do **not** affect stars (they affect Link IQ instead, F11). "Perfect" has no slack.
+10. Tests: 4 pairs, par 40 s → (4 moves, 30 s) = 3★; (4, 50) = 2★ perfect; (6, 30) = 2★ fast; (6, 50) = 1★;
+    same-color continuation does not increase moves; undo does not reduce moves; restart keeps moves and time.
 
 ---
 
-### F7 — Coins are displayed but can never be earned · Severity: MEDIUM · Status: NEEDS DECISION (see D5)
+### F7 — Coins are displayed but can never be earned · Severity: MEDIUM · Status: COVERED BY F12
 
 `UserStatsRepository.updateCoins` is never called; hints are never replenished (5 at install, then gone forever).
-Until D5 is decided, the options are: hide coins from all top bars, or implement the economy agreed in D5.
+Fixed by the offline economy in F12 — do not implement separately.
 
 ---
 
@@ -232,23 +235,96 @@ this is unfair.
 
 ---
 
-### F10 — Full-board fill requirement feels infeasible · Severity: HIGH · Status: NEEDS DECISION (see D12)
+### F10 — No feedback when all pairs are connected but boxes are still empty · Severity: HIGH · Status: READY
 
-**Problem (developer feedback).** A level only completes when every cell is covered
-(`GameplayValidator.checkWinCondition`). Players find this not feasible. Contributing causes found in review:
-- F1 makes 106/120 levels impossible to fill (extra Blue pairs).
-- Big boards with few pairs (Hard: 8 pairs on up to 14×15 ≈ 26 cells per path) make filling tedious.
-- When all pairs are connected but cells are empty, the game gives no feedback at all.
+**Problem (developer feedback).** A level completes only when every cell is covered. When the player connects every
+pair but leaves empty cells, nothing happens — the game looks stuck. (Also: F1 makes most levels impossible to fill;
+big boards with few pairs make filling tedious — D7/D1.)
 
-**Options (pick one in D12):**
-- **A — Keep fill required** + add feedback: when every pair is connected and cells remain empty, emit
-  `GameplayEvent.ShowFillBoardHint` (message "Fill the whole board!") and briefly highlight the empty cells on the
-  board. Levels get more pairs on big boards (D7/D1).
-- **B — Connect-only:** level completes when all pairs are connected; empty cells are allowed. Requires
-  `checkWinCondition` change, updated `docs/gameplay-rules.md`, and new level design (D1), otherwise most levels are
-  trivial.
-- **C — Hybrid:** connecting all pairs completes the level; full coverage gives a bonus (e.g. a "Full board" star or
-  IQ points, D9/D11).
+**Decision (D12, 2026-12-02):** keep the full-board rule; **prompt the player to cover the empty boxes and highlight
+them.** The win condition does not change.
+
+**Steps.**
+1. `:domain → logic/GameplayValidator.kt`: add
+   - `fun allPairsConnected(level: Level, paths: List<ColorPath>): Boolean` — every distinct dot color has a
+     completed path (reuse this inside `checkWinCondition`).
+   - `fun emptyCells(level: Level, paths: List<ColorPath>): Set<BoardPosition>` — playable cells (not blocked) that
+     no path covers.
+2. `GameplayContract`: add `val emptyCellsHint: Set<BoardPosition> = emptySet()` to `GameplayState`.
+   The hint banner is visible while this set is not empty (state, not an event — it stays until the player acts).
+3. `GameplayViewModel.checkWin(paths)`: if the level is not won **and** `allPairsConnected` is true, set
+   `emptyCellsHint = emptyCells(level, paths)`. Clear it (`emptySet()`) on `StartPath`, `Undo`, `Restart` and level load.
+4. `GameBoard`: draw each cell in `emptyCellsHint` with a soft pulsing outline/fill using the `tertiary` color token at
+   low alpha (no hard-coded colors; use the existing animation helpers if any). Pulse for ~1.5 s, then stay as a
+   faint outline until cleared.
+5. `GameplayScreen`: while `emptyCellsHint` is not empty, show a small glass banner above the board:
+   **"Almost there! Cover all the boxes to finish."** (string resource, not hard-coded text).
+6. If haptics are enabled, trigger one light haptic when the hint appears (via the existing event/haptic path, if
+   present; otherwise skip).
+7. `docs/gameplay-rules.md`: add a section "Connected but not filled": the level is not complete; the game highlights
+   the empty cells and shows the banner; the hint clears on the next action.
+
+**Tests.** `GameplayValidatorTest`: `emptyCellsReturnsUncoveredCells`, `allPairsConnectedTrueOnlyWhenEveryColorCompleted`.
+ViewModel: `allConnectedButNotFilledShowsEmptyCellsHint` (and `isCompleted == false`), `startPathClearsEmptyCellsHint`.
+
+---
+
+### F11 — Link IQ gauge · Type: FEATURE · Status: READY (implement after F6)
+
+**What it is (D11, decided 2026-12-02).** A persistent skill rating called **Link IQ** (starts at 100, range
+70–160) plus a **live level score** (0–100) shown while playing. Link IQ rises and falls Elo-style based on how well
+a level was solved relative to its difficulty. Only the **first completion** of each level changes it.
+
+**Domain (`:domain`, pure Kotlin).**
+1. `model/LinkIq.kt`:
+   - `enum class LinkIqTier(val minIq: Int, val label: String)` — `Curious(0, "Curious")`, `Sharp(90, "Sharp")`,
+     `Clever(110, "Clever")`, `Brilliant(130, "Brilliant")`, `Genius(150, "Genius")`; plus
+     `fun tierFor(iq: Int): LinkIqTier` (highest tier with `minIq <= iq`).
+2. `usecase/CalculateLevelScoreUseCase.kt` → `operator fun invoke(wastedMoves: Int, hintsUsed: Int, seconds: Int, parSeconds: Int): Int`:
+   - `timePenalty = min(20, max(0, seconds - parSeconds) * 10 / parSeconds)` (1 point per 10 % over par, max 20)
+   - `score = 100 - 8 * wastedMoves - 15 * hintsUsed - timePenalty`, then `coerceIn(20, 100)`.
+   Constants (`WASTED_MOVE_PENALTY = 8`, `HINT_PENALTY = 15`, `MAX_TIME_PENALTY = 20`, `MIN_SCORE = 20`) in one place.
+3. `usecase/CalculateLevelDifficultyUseCase.kt` → `operator fun invoke(level: Level): Int`:
+   `level.difficultyRating ?: (70 + 3 * pairs + (rows * columns) / 5)`.
+   Add optional `difficultyRating: Int? = null` to `LevelDto` and `Level` (future: set by the level generator, D1).
+4. `usecase/UpdateLinkIqUseCase.kt` (uses `UserStatsRepository`, `ProgressRepository`) →
+   `suspend operator fun invoke(levelId: String, score: Int, difficulty: Int): Double` returns the delta:
+   - If `progressRepository.getLevelProgress(levelId)?.isCompleted == true` → return `0.0` (replay; no change).
+   - `performance = difficulty + (score - 70) * 0.5`
+   - `delta = (0.15 * (performance - iq)).coerceIn(-3.0, 8.0)`
+   - `newIq = (iq + delta).coerceIn(70.0, 160.0)`; save; return `newIq - iq`.
+   **Must be called before `SaveLevelProgressUseCase`** (it relies on the level not yet being marked completed).
+5. `model/UserStats.kt`: add `val linkIq: Double = 100.0`. `UserStatsRepository`: add `suspend fun updateLinkIq(value: Double)`.
+   `:data` `UserStatsRepositoryImpl`: key `doublePreferencesKey("user_link_iq")`, default `100.0`.
+6. Register the new use cases in `DomainModule` as `factory`.
+
+**Gameplay (`:app`).**
+7. `GameplayState`: add `hintsUsed: Int = 0`, `liveScore: Int = 100`, `linkIq: Int = 100`, `linkIqDelta: Int? = null`.
+   `hintsUsed` increments each time a hint is actually shown (F4). Restart keeps it (F6 rule); level load resets it.
+8. `GameplayViewModel`: recompute `liveScore` with `CalculateLevelScoreUseCase` whenever `moveCount` or `hintsUsed`
+   changes and on every timer tick. On win: compute final score, call `UpdateLinkIqUseCase` (before saving progress),
+   store `linkIqDelta = delta.roundToInt()` and the new `linkIq` (rounded) in state.
+9. `GameplayScreen`: a compact semicircular gauge near the move/time stats showing `liveScore`
+   (design tokens only; `tertiary` arc on `surfaceContainerHigh` track). Animate the needle; when a wasted move
+   happens the arc dips with a short animation.
+10. Level-complete UI: under the stars show **"Link IQ 112 (+4)"** and the tier label. For a replay (delta 0 and the
+    level was already completed) show **"Replay — Link IQ unchanged"**.
+
+**Home (`:app`).**
+11. Home shows a Link IQ card: rounded value, tier label and a 70–160 gauge. Tapping it opens a small info sheet:
+    *"Link IQ is a fun score of your Color Link puzzle skill — not a real IQ test. Solve levels with fewer wasted
+    moves, no hints and under par time to raise it. Harder levels count more. Only your first solve of each level
+    counts."* (string resources).
+
+**Tests (`commonTest`).**
+- `CalculateLevelScoreUseCaseTest`: (0 wasted, 0 hints, at par) = 100; (2, 1, at par) = 69; 50 % over par = −5;
+  never below 20; time penalty capped at 20.
+- `UpdateLinkIqUseCaseTest` (fakes): IQ 100, difficulty 85, score 100 → delta 0; IQ 100, difficulty 136, score 70 →
+  +5.4; IQ 100, difficulty 85, score 20 → −3 (capped); replay → 0 and IQ unchanged; never outside 70–160.
+- `LinkIqTier.tierFor`: 89 → Curious, 90 → Sharp, 150 → Genius.
+
+**Store listing / copy rule.** Never claim Color Link improves or measures intelligence, memory or real-world
+performance. "Link IQ" is described only as an in-game skill score.
 
 ---
 
@@ -267,7 +343,11 @@ Confirm these are in place; do not re-implement:
 |----|----------|------|
 | D9a | A **move** = a stroke of a different color than the previous stroke (Flow rule). | 2026-12-02 |
 | D9b | Stars are based on **moves and time** (exact thresholds pending — F6). | 2026-12-02 |
-| D11a | Add an **IQ gauge** driven by moves, persistent across levels, with deductions for wrong moves (design pending). | 2026-12-02 |
+| D12 | Keep the full-board rule. When all pairs are connected but boxes are empty, prompt "cover all the boxes" and highlight them (F10). | 2026-12-02 |
+| D11a | Add an **IQ gauge** driven by moves, persistent across levels, with deductions for wrong moves. | 2026-12-02 |
+| D9c | Stars = Solved / Perfect (no wasted moves, no slack) / Fast (under par time). Hints don't affect stars. Undo doesn't reduce moves; Restart keeps moves and time (F6). | 2026-12-02 |
+| D11b | Name **"Link IQ"**, start 100, range 70–160, tiers Curious → Genius. Wrong move = wasted move. Rises *and* falls (Elo-style), weighted by level difficulty; only first completion counts; losses capped at −3, gains at +8. Live level score shown during play. Full spec in F11. | 2026-12-02 |
+| D4a | Tone: **light challenge** — stars, par time and Link IQ, but no lives, no fail states, no forced timers. | 2026-12-02 |
 
 ---
 
@@ -284,7 +364,7 @@ Ideas being matured with the developer. Agents must ignore this section.
   must-pass cells, hex grid.
 - **D3 — Accessibility.** JSON already gives each pair a `shape` (CIRCLE, DIAMOND, SQUARE, …) that the app ignores.
   Drawing shapes on dots (optional colorblind mode) could be a differentiator.
-- **D4 — Tone: calm vs. challenge.** Today there are timer, stars, coins and streaks with no clear purpose.
+- **D4 — Tone — DECIDED: light challenge (see log).** Previous note: Today there are timer, stars, coins and streaks with no clear purpose.
   Pick a direction (zen: no timer/pressure; or challenge: efficiency stars, streaks, daily).
 - **D5 — Economy.** What coins are for, how hints are earned (per level, per pack, daily), monetization (ads/IAP?).
 - **D6 — Daily Puzzle.** Seeded by date (works offline, same puzzle for everyone), streak tied to daily completion?
@@ -292,16 +372,17 @@ Ideas being matured with the developer. Agents must ignore this section.
   bigger boards (up to 14×15 with only 8 pairs), not harder logic. Decide pack order, unlock rules, pair counts.
 - **D8 — Palette for 8 colors.** Current Red `#FFB4AB` is a pale salmon close to Orange/Pink. Re-tune all 8 for
   contrast on the dark background (and with D3 shapes).
-- **D9 — Stars & hints.** Move definition and moves+time basis agreed (see log). Pending: approve the
-  Solved / Perfect / Fast model and par-time formula in F6; "Perfect" slack on big boards; do hints remove a star?
-  Note: time-based stars push the game toward the "challenge" side of D4.
+- **D9 — Stars & hints — DECIDED (see log, F6).** Follow-up: tune par-time constants after playtesting.
 - **D10 — Path cutting.** Drawing into another color's path is currently blocked. Flow Free instead cuts the other
   path. Which feels better?
-- **D12 — Full-board fill rule (raised 2026-12-02).** Developer finds "every cell must be covered" not feasible.
-  Options A / B / C are in F10. Recommendation: A (keep the rule; fix F1, add empty-cell feedback, more pairs on big
-  boards) because the fill rule is what makes Flow-style levels a logic puzzle — without it most boards are solved by
-  drawing short direct lines. B only works with new levels designed around paths competing for space.
-- **D11 — IQ gauge (agreed in principle, design in progress).** Two layers:
+- **D12 — Full-board fill rule — DECIDED (see log, F10).** Follow-up still open under D7/D1: more pairs on big
+  boards so filling is a puzzle, not a chore.
+- **D11 — Link IQ — DECIDED (see log, F11).** Rationale: market leaders use their own named, rising-and-falling
+  skill scores (Lumosity "LPI", renamed from "Brain Performance Index"; Elevate "EPQ" 0–5000 with tiers) and state
+  they are not intelligence scores; the FTC fined Lumosity $2M (2016) over unsupported brain-benefit claims.
+  Chess.com puzzle ratings weigh difficulty and speed. Follow-ups: tune constants after playtesting; replace the
+  interim difficulty formula with solver-based ratings (D1). Original notes kept below.
+  Original proposal — two layers:
   - *Level score (live, during play):* starts at 100 each level; −10 per wasted move, −20 per hint; time over par
     deducts gradually; floor of 20 for a solve. Shown as a small gauge that dips when the player wastes a move.
   - *IQ rating (persistent):* starts at 100, shown on a 70–160 gauge. After a level, it moves toward the level score,
