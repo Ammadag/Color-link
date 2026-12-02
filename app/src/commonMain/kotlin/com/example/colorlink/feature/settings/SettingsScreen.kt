@@ -54,8 +54,8 @@ fun SettingsScreen(
         topBar = {
             ColorLinkMainTopBar(
                 title = "Settings",
-                coins = 1250,
-                hints = 10,
+                coins = state.coins,
+                hints = state.hints,
                 showLogo = false,
                 navigationIcon = {
                     IconButton(onClick = { onIntent(SettingsIntent.BackClicked) }) {

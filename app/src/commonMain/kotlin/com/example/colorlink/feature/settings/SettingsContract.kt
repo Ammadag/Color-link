@@ -5,6 +5,8 @@ import com.example.colorlink.ui.navigation.MainTab
 
 data class SettingsState(
     val settings: Settings = Settings(),
+    val coins: Int = 0,
+    val hints: Int = 0,
     val isLoading: Boolean = false
 )
 
