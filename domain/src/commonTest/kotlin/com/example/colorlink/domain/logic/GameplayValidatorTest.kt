@@ -1,8 +1,10 @@
 package com.example.colorlink.domain.logic
 
 import com.example.colorlink.domain.model.*
-import org.junit.Assert.*
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class GameplayValidatorTest {
 
@@ -20,7 +22,7 @@ class GameplayValidatorTest {
     )
 
     @Test
-    fun `valid move to adjacent cell`() {
+    fun validMoveToAdjacentCell() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -36,7 +38,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `diagonal move is invalid`() {
+    fun diagonalMoveIsInvalid() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -50,7 +52,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `move outside board is invalid`() {
+    fun moveOutsideBoardIsInvalid() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -64,7 +66,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `crossing another color path is invalid`() {
+    fun crossingAnotherColorPathIsInvalid() {
         val otherPath = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0), BoardPosition(1, 1)))
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 1)))
         
@@ -80,7 +82,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `entering different color dot is invalid`() {
+    fun enteringDifferentColorDotIsInvalid() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -94,7 +96,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `backtracking works`() {
+    fun backtrackingWorks() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -110,7 +112,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `path trimming works`() {
+    fun pathTrimmingWorks() {
         val activePath = ColorPath(DotColor.Red, listOf(
             BoardPosition(0, 0), 
             BoardPosition(0, 1), 
@@ -131,7 +133,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `complete pair detection works`() {
+    fun completePairDetectionWorks() {
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1), BoardPosition(0, 2), BoardPosition(0, 3)))
         val result = GameplayValidator.validateMove(
             level = level5x5,
@@ -147,7 +149,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `win condition requires all pairs connected`() {
+    fun winConditionRequiresAllPairsConnected() {
         val level = Level(
             id = "tiny", number = 1, rows = 2, columns = 2,
             dots = listOf(
@@ -165,7 +167,7 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun `win condition requires all playable cells filled`() {
+    fun winConditionRequiresAllPlayableCellsFilled() {
         val level = Level(
             id = "small", number = 1, rows = 3, columns = 2,
             dots = listOf(
@@ -175,13 +177,10 @@ class GameplayValidatorTest {
                 Dot("b2", DotColor.Blue, BoardPosition(2, 1))
             )
         )
-        // Paths connect dots but leave center row (1,0 and 1,1) empty? 
-        // No, let's make it more explicit.
-        
-        val redPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(2, 0)), isCompleted = true) // Illegal jump but for testing logic
+
+        val redPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(2, 0)), isCompleted = true)
         val bluePath = ColorPath(DotColor.Blue, listOf(BoardPosition(0, 1), BoardPosition(2, 1)), isCompleted = true)
 
-        // Missing (1,0) and (1,1)
         assertFalse(GameplayValidator.checkWinCondition(level, listOf(redPath, bluePath)))
 
         val fullRedPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(1, 0), BoardPosition(2, 0)), isCompleted = true)

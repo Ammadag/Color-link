@@ -1,9 +1,11 @@
 package com.example.colorlink.domain.di
 
 import com.example.colorlink.domain.usecase.*
+import kotlinx.datetime.Clock
 import org.koin.dsl.module
 
 val domainModule = module {
+    single<Clock> { Clock.System }
     factory { ValidateMoveUseCase() }
     factory { CheckWinConditionUseCase() }
     factory { StartPathUseCase() }
@@ -14,6 +16,7 @@ val domainModule = module {
     factory { GetUserStatsUseCase(get()) }
     factory { GetProgressSummaryUseCase(get()) }
     factory { UseHintUseCase(get()) }
-    factory { UpdateStreakUseCase(get()) }
+    factory { UpdateStreakUseCase(get(), get()) }
+    factory { SaveLevelProgressUseCase(get(), get()) }
     factory { GetHintUseCase() }
 }

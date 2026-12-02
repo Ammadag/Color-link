@@ -165,23 +165,40 @@ suggestion exists.
 
 ---
 
-### F6 — Stars are always 3 and "moves" are not meaningful · Severity: HIGH · Status: NEEDS DECISION (see D9)
+### F6 — Stars are always 3; replace with moves + time stars · Severity: HIGH · Status: NEEDS DECISION (thresholds, see D9)
 
 **Problem.** `starRules.threeStarsMaxMoves` in JSON equals the cell count (16 on 4×4, 81 on 9×9), while `moveCount`
 counts strokes, so every win is 3 stars. Also every stroke counts, even continuing the same color.
 
-**Proposed fix (Flow-style), pending approval:**
+**Agreed (2026-12-02):** the move definition below, and stars are based on **moves and time**.
+
+**Steps (moves — agreed):**
 1. A **move** = a stroke of a different color than the previous stroke. Continuing the same color does not count.
    Track `lastMovedColor: DotColor?` in `GameplayState`; increment `moveCount` on stroke end/completion only when
    `color != lastMovedColor`, then set `lastMovedColor = color`.
 2. Undo history stores a snapshot `(paths, moveCount, lastMovedColor)` and restores all three. Restart resets them.
-3. `CalculateStarsUseCase(level, moves)`: `pairs = level.dots.map { it.color }.distinct().size`;
-   3★ if `moves <= pairs`; 2★ if `moves <= pairs + ceil(pairs / 2)`; else 1★.
-4. Stop using JSON `starRules` (remove `StarRules` from the domain `Level` and mapper; keep `starRules` optional in the
-   DTO so old JSON still parses).
-5. Tests: 4 pairs → 4 moves = 3★, 6 = 2★, 7 = 1★; same-color continuation does not increase moves; undo restores moves.
+3. `pairs = level.dots.map { it.color }.distinct().size`. **Wasted moves** = `max(0, moveCount - pairs)`
+   (also used by the IQ gauge, D11).
 
-Open question: does using a hint cap the result at 2★? (D9)
+**Steps (stars — proposed, pending approval):** each star has one clear meaning, shown on the level-complete screen.
+4. New `:domain → usecase/CalculateParTimeUseCase.kt`: `parSeconds = rows * columns * 1 + pairs * 3`
+   (constants `SECONDS_PER_CELL = 1`, `SECONDS_PER_PAIR = 3` in one place; to be tuned by playtesting).
+   If a level has an optional `parSeconds` in JSON, use that instead.
+5. `CalculateStarsUseCase(level, moves, seconds): StarResult` where
+   `data class StarResult(val stars: Int, val perfect: Boolean, val fast: Boolean)`:
+   - ★ **Solved** — always.
+   - ★ **Perfect** — `moves <= pairs` (no wasted moves).
+   - ★ **Fast** — `seconds <= parSeconds`.
+   - `stars = 1 + (if (perfect) 1 else 0) + (if (fast) 1 else 0)`.
+6. Stop using JSON `starRules` (remove `StarRules` from the domain `Level` and mapper; keep `starRules` optional in the
+   DTO so old JSON still parses). Add optional `parSeconds: Int? = null` to `LevelDto` and `Level`.
+7. `GameplayState` gets `parSeconds`, `perfect`, `fast`. Level-complete UI shows three rows:
+   "Solved ✓", "Perfect — 5 / 5 moves ✓/✗", "Fast — 0:42 / par 0:40 ✓/✗".
+8. Time counts only while unpaused and in the foreground (requires F9).
+9. Tests: 4 pairs, par 40 s → (4 moves, 30 s) = 3★; (4, 50) = 2★ perfect; (6, 30) = 2★ fast; (6, 50) = 1★;
+   same-color continuation does not increase moves; undo restores moves.
+
+Open questions (D9): allow 1 wasted move of slack for "Perfect" on big boards? Does using a hint remove a star?
 
 ---
 
@@ -198,6 +215,23 @@ Until D5 is decided, the options are: hide coins from all top bars, or implement
 
 ---
 
+### F9 — Gameplay timer keeps running while the app is in the background · Severity: HIGH · Status: READY
+
+**Problem.** The timer loop in `GameplayViewModel` only checks `isPaused`. The ViewModel stays alive when the app is
+backgrounded, so time keeps counting while the player is away. With time-based stars (F6) and the IQ gauge (D11)
+this is unfair.
+
+**Steps.**
+1. `GameplayContract`: add `GameplayIntent.AppBackgrounded`.
+2. `GameplayViewModel`: on `AppBackgrounded`, if the level is loaded and not completed, set `isPaused = true`
+   (the existing pause dialog is shown when the player returns; they resume with the existing Resume button).
+3. `GameplayRoute`: `LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.handleIntent(GameplayIntent.AppBackgrounded) }`
+   (`androidx.lifecycle.compose.LifecycleEventEffect`, available in the KMP lifecycle artifact already used).
+
+**Test.** ViewModel test: `appBackgroundedPausesTimer` — after `AppBackgrounded`, `isPaused == true`.
+
+---
+
 ### V1–V3 — Already fixed by the KMP migration · Status: VERIFY ONLY
 
 Confirm these are in place; do not re-implement:
@@ -211,7 +245,9 @@ Confirm these are in place; do not re-implement:
 
 | ID | Decision | Date |
 |----|----------|------|
-| — | (none yet) | |
+| D9a | A **move** = a stroke of a different color than the previous stroke (Flow rule). | 2026-12-02 |
+| D9b | Stars are based on **moves and time** (exact thresholds pending — F6). | 2026-12-02 |
+| D11a | Add an **IQ gauge** driven by moves, persistent across levels, with deductions for wrong moves (design pending). | 2026-12-02 |
 
 ---
 
@@ -236,6 +272,8 @@ Ideas being matured with the developer. Agents must ignore this section.
   bigger boards (up to 14×15 with only 8 pairs), not harder logic. Decide pack order, unlock rules, pair counts.
 - **D8 — Palette for 8 colors.** Current Red `#FFB4AB` is a pale salmon close to Orange/Pink. Re-tune all 8 for
   contrast on the dark background (and with D3 shapes).
-- **D9 — Stars & hints.** Approve F6's move definition and thresholds; decide whether hints reduce stars.
+- **D9 — Stars & hints.** Move definition and moves+time basis agreed (see log). Pending: approve the
+  Solved / Perfect / Fast model and par-time formula in F6; "Perfect" slack on big boards; do hints remove a star?
+  Note: time-based stars push the game toward the "challenge" side of D4.
 - **D10 — Path cutting.** Drawing into another color's path is currently blocked. Flow Free instead cuts the other
   path. Which feels better?
