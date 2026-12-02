@@ -13,6 +13,7 @@ import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.usecase.ApplyCutsUseCase
 import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
 import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
 import com.example.colorlink.domain.usecase.BuyHintUseCase
@@ -46,6 +47,7 @@ class GameplayViewModel(
     private val levelRepository: LevelRepository,
     private val progressRepository: ProgressRepository,
     private val startPathUseCase: StartPathUseCase,
+    private val applyCutsUseCase: ApplyCutsUseCase,
     private val validateMoveUseCase: ValidateMoveUseCase,
     private val checkWinConditionUseCase: CheckWinConditionUseCase,
     private val calculateStarsUseCase: CalculateStarsUseCase,
@@ -227,16 +229,20 @@ class GameplayViewModel(
         var currentActivePath = activePath
         var updatedPaths = state.value.paths
 
+        val snapshotPaths = history.lastOrNull()?.paths ?: state.value.paths
+
         for (cell in interpolatedCells) {
             val result = validateMoveUseCase(level, updatedPaths, currentActivePath, cell)
             when (result) {
                 is MoveResult.Valid -> {
                     currentActivePath = result.updatedPath
+                    updatedPaths = applyCutsUseCase(snapshotPaths, currentActivePath)
                 }
 
                 is MoveResult.Completed -> {
                     audioController.playPathConnect()
                     hapticsController.vibrateLight()
+                    updatedPaths = applyCutsUseCase(snapshotPaths, result.completedPath)
                     updatedPaths = updatedPaths + result.completedPath
                     val color = result.completedPath.color
                     val isNewColor = color != state.value.lastMovedColor
@@ -256,13 +262,14 @@ class GameplayViewModel(
 
                 is MoveResult.Backtracked -> {
                     currentActivePath = result.updatedPath
+                    updatedPaths = applyCutsUseCase(snapshotPaths, currentActivePath)
                 }
 
                 is MoveResult.Invalid -> break
             }
         }
 
-        updateState { copy(activePath = currentActivePath) }
+        updateState { copy(activePath = currentActivePath, paths = updatedPaths) }
     }
 
     private fun endPath() {

@@ -10,6 +10,7 @@ val gameplayModule = module {
             levelRepository = get(),
             progressRepository = get(),
             startPathUseCase = get(),
+            applyCutsUseCase = get(),
             validateMoveUseCase = get(),
             checkWinConditionUseCase = get(),
             calculateStarsUseCase = get(),

@@ -6,6 +6,7 @@ import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.usecase.ApplyCutsUseCase
 import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
 import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
 import com.example.colorlink.domain.usecase.BuyHintUseCase
@@ -66,6 +67,7 @@ class GameplayViewModelTest {
     private val fixedClock = FixedClock()
 
     private val startPathUseCase = StartPathUseCase()
+    private val applyCutsUseCase = ApplyCutsUseCase()
     private val validateMoveUseCase = ValidateMoveUseCase()
     private val checkWinConditionUseCase = CheckWinConditionUseCase()
     private val calculateParTimeUseCase = CalculateParTimeUseCase()
@@ -97,6 +99,7 @@ class GameplayViewModelTest {
             levelRepository = levelRepository,
             progressRepository = progressRepository,
             startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
             checkWinConditionUseCase = checkWinConditionUseCase,
             calculateStarsUseCase = calculateStarsUseCase,
@@ -285,6 +288,7 @@ class GameplayViewModelTest {
             levelRepository = levelRepo,
             progressRepository = progressRepository,
             startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
             checkWinConditionUseCase = checkWinConditionUseCase,
             calculateStarsUseCase = calculateStarsUseCase,

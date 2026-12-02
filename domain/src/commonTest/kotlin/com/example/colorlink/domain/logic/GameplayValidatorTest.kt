@@ -66,10 +66,10 @@ class GameplayValidatorTest {
     }
 
     @Test
-    fun crossingAnotherColorPathIsInvalid() {
+    fun crossingAnotherColorPathIsValid() {
         val otherPath = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0), BoardPosition(1, 1)))
         val activePath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 1)))
-        
+
         val result = GameplayValidator.validateMove(
             level = level5x5,
             existingPaths = listOf(otherPath),
@@ -77,8 +77,9 @@ class GameplayValidatorTest {
             targetCell = BoardPosition(1, 1)
         )
 
-        assertTrue(result is MoveResult.Invalid)
-        assertEquals(InvalidMoveReason.OccupiedByOtherPath, (result as MoveResult.Invalid).reason)
+        assertTrue(result is MoveResult.Valid)
+        val updatedPath = (result as MoveResult.Valid).updatedPath
+        assertEquals(BoardPosition(1, 1), updatedPath.cells.last())
     }
 
     @Test

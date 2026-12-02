@@ -62,10 +62,8 @@ object GameplayValidator {
         }
 
         // Check if occupied by other path (and not a dot)
-        val otherPath = existingPaths.find { it.color != activePath.color && it.cells.contains(targetCell) }
-        if (otherPath != null) {
-            return MoveResult.Invalid(InvalidMoveReason.OccupiedByOtherPath)
-        }
+        // Rule (F20): Drawing through another color's path cuts it. It is a valid move.
+        // It's no longer invalid to enter an occupied cell, unless it's a dot.
 
         // Valid Append
         return MoveResult.Valid(activePath.copy(cells = activePath.cells + targetCell))
