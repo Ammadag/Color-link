@@ -1,9 +1,9 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — repair items R0–R4 first, then the remaining F-items
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R5, R6, then F13, F14, F17, F15
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
-Last updated: 2026-12-02 (review of Batches 1–4: F1–F12 done; R0–R4 added; F13–F20 not yet done)
+Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
 
 ---
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-02 (review of Batches 1–4: F1–F12 done; R0–R4 added;
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R0, R1, R2, R3, R4, F16, F20, F18, F13, F14, F17, F15**. (F1–F12 are `DONE`.)
+   **R5, R6, F13, F14, F17, F15**. (F1–F12, F16, F18, F20 and R0–R4 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -76,6 +76,42 @@ prints nothing; `git log --oneline origin/main..HEAD | wc -l` is unchanged; the 
 (`./gradlew :app:assembleDebug`). Report the new HEAD hash. The developer pushes manually and deletes the backup
 branch afterwards. (Commit hashes in the `DONE (…)` statuses change after this rewrite; update them to the new
 hashes in R1's commit.)
+
+### R5 — Redrawing or resuming a color brings back its old path ("ghost path") · Severity: CRITICAL · Status: READY
+
+Cause (an error in F20's wording, now corrected there): `dragTo` uses `history.lastOrNull()?.paths` as the
+"paths at stroke start". That undo snapshot is taken **before** `StartPath`, so it still contains the old path of
+the color being drawn, and `ApplyCutsUseCase` keeps paths of the active color unchanged. Effects: while redrawing
+a color its old path reappears; after completing it `paths` holds two paths of that color; the stale path's cells
+count as covered, so a board can be declared won while not really filled. Same for resuming an incomplete path.
+1. `GameplayViewModel`: add `private var pathsAtStrokeStart: List<ColorPath> = emptyList()`. In `startPath`, after
+   `startPathUseCase` returns, set `pathsAtStrokeStart = newPaths` (these no longer contain the active color).
+   `dragTo` uses `pathsAtStrokeStart` instead of `history.lastOrNull()?.paths`. Reset it on load/restart/undo.
+2. `ApplyCutsUseCase`: **drop** every path whose color equals `active.color` (instead of keeping it), so the result
+   can never contain the active color. Update its KDoc.
+3. Add a guard in `GameplayValidator.checkWinCondition`: the win requires **exactly one** path per color
+   (`paths.groupBy { it.color }.all { it.value.size == 1 }`).
+**Tests (ViewModel):** complete red, start red again from its dot and drag 1 cell → `paths` has no red path and the
+active path is the new red; complete it → exactly one red path. Resume an incomplete red path from its tip and
+complete it → exactly one red path. **Tests (domain):** `ApplyCutsUseCase` never returns the active color;
+`checkWinCondition` is false when a color has two paths even if every cell is covered.
+
+### R6 — Finish F18 (color-blind mode) and remove the repository call from `GameBoard` · Severity: HIGH · Status: READY
+
+F18 is only partly done, and `GameBoard` injects `SettingsRepository` with `koinInject()` and collects it — this
+breaks AGENTS.md ("do not perform repository calls from composables / do not resolve dependencies inside
+composables").
+1. `GameplayState`: add `colorBlindMode: Boolean = false`. `GameplayViewModel` observes settings through the
+   existing `GetSettingsUseCase` (inject it) and keeps this field in sync. `GameBoard` gets
+   `colorBlindMode: Boolean` as a plain parameter; remove `settingsRepository`, `koinInject` and `collectAsState`
+   from it. Update previews and every caller.
+2. **Path head glyph (F18 step 4):** while a path is being drawn and `colorBlindMode` is on, draw the active
+   color's shape glyph on the path's last cell (same size/color as the dot glyphs).
+3. **Onboarding step (F18 step 2):** add the onboarding page with the toggle card "Some colors look alike to me"
+   (sets `colorBlindMode`; default off; skippable) via an `OnboardingIntent`, not from the composable.
+4. **iOS default (F18 step 5):** in `iosMain`, on first launch only (no stored value yet), if
+   `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
+**Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
 ### R1 — "Replay" after a win keeps the old moves, time and hints · Severity: HIGH · Status: DONE (0fdc491)
 
@@ -656,10 +692,11 @@ instead of being blocked. The cut path is restored if the player backtracks out 
    is now `Valid`. Still invalid: other-color dots, mixers that don't accept the color (F17), blocked cells,
    out of bounds, non-adjacent.
 2. New `:domain → usecase/ApplyCutsUseCase.kt`:
-   `operator fun invoke(pathsAtStrokeStart: List<ColorPath>, active: ColorPath): List<ColorPath>` → for every path of
-   another color, keep `cells.takeWhile { it !in active.cells }`; if anything was removed, set `isCompleted = false`.
+   `operator fun invoke(pathsAtStrokeStart: List<ColorPath>, active: ColorPath): List<ColorPath>` → drop any path of
+   the active color; for every path of another color, keep `cells.takeWhile { it !in active.cells }`; if anything was removed, set `isCompleted = false`.
    Paths are always cut from their first cell (the dot side is kept).
-3. `GameplayViewModel`: at `StartPath` store `pathsAtStrokeStart` (the same snapshot pushed to undo history). After
+3. `GameplayViewModel`: at `StartPath` store `pathsAtStrokeStart` = the paths **after** `StartPathUseCase` ran
+   (they no longer contain the active color; *not* the undo snapshot — corrected 2026-12-03, see R5). After
    every `DragTo`, set `paths = applyCuts(pathsAtStrokeStart, activePath)` — so backtracking automatically restores
    the other path. On `EndPath`, the result is committed.
 4. A cut does not count as a move for the cut color (F6); redrawing it later does.
@@ -672,7 +709,7 @@ dot is still invalid.
 
 ---
 
-### F18 — Color-blind mode (shapes on dots) · Type: ACCESSIBILITY · Status: DONE (422a7a4)
+### F18 — Color-blind mode (shapes on dots) · Type: ACCESSIBILITY · Status: DONE (422a7a4) — partly; finished by R6
 
 **Decision (D3, 2026-12-02).** Red-green color deficiency affects about 8 % of men of European ancestry (4–6.5 % of
 Chinese/Japanese men), and even the new palette can't keep 10 colors apart for everyone. Flow Free lists
