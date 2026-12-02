@@ -58,7 +58,7 @@ theme, purchasable dot skins and board themes, a stop-gap daily puzzle, extra te
 completed. Those F-items are still `READY`. Also, build outputs (including a 133 MB iOS framework) were committed in
 every local commit, so `git push` to GitHub will be rejected (100 MB file limit).
 
-### R0 — Remove build outputs from the unpushed commits · Severity: CRITICAL · Status: READY
+### R0 — Remove build outputs from the unpushed commits · Severity: CRITICAL · Status: DONE (75a4004)
 
 GitHub (`origin/main`) contains no build files; they were added by the local commits after it. Rewrite **only**
 those local commits. Do not push.
@@ -77,7 +77,7 @@ prints nothing; `git log --oneline origin/main..HEAD | wc -l` is unchanged; the 
 branch afterwards. (Commit hashes in the `DONE (…)` statuses change after this rewrite; update them to the new
 hashes in R1's commit.)
 
-### R1 — "Replay" after a win keeps the old moves, time and hints · Severity: HIGH · Status: READY
+### R1 — "Replay" after a win keeps the old moves, time and hints · Severity: HIGH · Status: DONE (0fdc491)
 
 `GameplayIntent.LevelCompleteReplayClicked` calls `restart()`, which (correctly for Restart, per F6) keeps
 `moveCount`, `timeSeconds` and `hintsUsed`. Replay must start a fresh attempt: change it to reload the current
@@ -85,7 +85,7 @@ level (`loadLevel(state.value.level!!.id)`), which resets everything. **Test:** 
 `LevelCompleteReplayClicked` → `moveCount == 0`, `timeSeconds == 0`, `hintsUsed == 0`, `isCompleted == false`,
 `linkIqDelta == null`, `coinsAwarded == 0`.
 
-### R2 — Win handling is not ordered: pack bonus can be missed, input stays open · Severity: HIGH · Status: READY
+### R2 — Win handling is not ordered: pack bonus can be missed, input stays open · Severity: HIGH · Status: DONE (935ffb8)
 
 In `GameplayViewModel.checkWin`, `isCompleted` is only set after several suspending calls, and `saveProgress()`
 starts a **separate** coroutine, so `AwardPackBonusUseCase` can run before the level is saved and the pack bonus
@@ -98,7 +98,7 @@ for a pack's last level is missed.
 **Tests:** completing the last uncompleted level of a pack awards the pack bonus (fakes); after the win,
 `StartPath`/`DragTo` change nothing.
 
-### R3 — Buying a hint spends coins but can reopen the dialog instead of showing the hint · Severity: HIGH · Status: READY
+### R3 — Buying a hint spends coins but can reopen the dialog instead of showing the hint · Severity: HIGH · Status: DONE (7924b8b)
 
 `buyHint()` calls `useHint()` right after the purchase, but `useHint()` checks `state.hintCount`, which is updated
 later by the user-stats collector — so it can still be `0` and the buy dialog opens again.
@@ -108,7 +108,7 @@ computes the suggestion first (if `null`: show "No hint available" and **do not*
 `consumeAndShowHint` directly. **Test:** 0 hints and 50 coins → `BuyHintClicked` → coins 0, hints 0, `hintPath`
 set, dialog closed, `hintsUsed == 1`.
 
-### R4 — Remove unrequested features · Severity: MEDIUM · Status: READY
+### R4 — Remove unrequested features · Severity: MEDIUM · Status: DONE (b6fd4bc)
 
 Decisions (2026-12-02): the game is dark-only (`docs/design-system.md`) and the new palette (F16) is checked only
 against the dark background; skins were not part of the economy design (D5) and would conflict with F16/F18.
@@ -496,7 +496,7 @@ audience (recommended 13+, so the app is not in the Families program and its str
 
 ---
 
-### F16 — Expand to 10 dot colors · Type: FEATURE · Status: READY (implement after F12)
+### F16 — Expand to 10 dot colors · Type: FEATURE · Status: DONE (9335c4e)
 
 **Why (D8a).** Unique-solution levels on bigger boards need ~10 pairs (prototype, F13); the game has 8 colors.
 
@@ -646,7 +646,7 @@ paid once per day; streak increments only on consecutive days with a daily solve
 
 ---
 
-### F20 — Drawing through another path cuts it · Type: GAMEPLAY · Status: READY (implement after F16)
+### F20 — Drawing through another path cuts it · Type: GAMEPLAY · Status: DONE (ca8b13b)
 
 **Decision (D10, 2026-12-02).** Follow the genre convention: drawing into another color's path **cuts** that path
 instead of being blocked. The cut path is restored if the player backtracks out of it during the same drag.
@@ -672,7 +672,7 @@ dot is still invalid.
 
 ---
 
-### F18 — Color-blind mode (shapes on dots) · Type: ACCESSIBILITY · Status: READY (implement after F20)
+### F18 — Color-blind mode (shapes on dots) · Type: ACCESSIBILITY · Status: DONE (422a7a4)
 
 **Decision (D3, 2026-12-02).** Red-green color deficiency affects about 8 % of men of European ancestry (4–6.5 % of
 Chinese/Japanese men), and even the new palette can't keep 10 colors apart for everyone. Flow Free lists
