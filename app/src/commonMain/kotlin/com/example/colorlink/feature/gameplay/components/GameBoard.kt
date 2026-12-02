@@ -29,9 +29,7 @@ import com.example.colorlink.core.ui.components.DotNode
 import com.example.colorlink.core.ui.components.toComposeColor
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.domain.model.BoardPosition
-import com.example.colorlink.domain.model.BoardTheme
 import com.example.colorlink.domain.model.ColorPath
-import com.example.colorlink.domain.model.DotSkin
 import com.example.colorlink.domain.model.Level
 
 @Composable
@@ -44,9 +42,7 @@ fun GameBoard(
     onEndDrag: () -> Unit,
     modifier: Modifier = Modifier,
     hintPath: ColorPath? = null,
-    emptyCellsHint: Set<BoardPosition> = emptySet(),
-    dotSkin: DotSkin = DotSkin.CLASSIC,
-    boardTheme: BoardTheme = BoardTheme.CLASSIC
+    emptyCellsHint: Set<BoardPosition> = emptySet()
 ) {
     val colors = ColorLinkTheme.colors
     val density = LocalDensity.current
@@ -79,7 +75,7 @@ fun GameBoard(
 
         // 1. Grid Background & Empty Cells Highlight
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawGrid(level.rows, level.columns, cellSize, boardTheme)
+            drawGrid(level.rows, level.columns, cellSize)
             emptyCellsHint.forEach { pos ->
                 val topLeft = Offset(pos.column * cellSize, pos.row * cellSize)
                 drawRect(
@@ -131,8 +127,7 @@ fun GameBoard(
                 DotNode(
                     color = dot.color,
                     isActive = isActive,
-                    dotSize = cellSizeDp * 0.6f,
-                    skin = dotSkin
+                    dotSize = cellSizeDp * 0.6f
                 )
             }
         }
@@ -173,17 +168,13 @@ private fun Offset.toBoardPositionOrNull(
     return BoardPosition(row = row, column = col)
 }
 
-private fun DrawScope.drawGrid(rows: Int, columns: Int, cellSize: Float, boardTheme: BoardTheme = BoardTheme.CLASSIC) {
-    val gridColor = when (boardTheme) {
-        BoardTheme.MIDNIGHT -> Color(0xFF00E5FF).copy(alpha = 0.1f)
-        BoardTheme.PAPER -> Color(0xFF5D4037).copy(alpha = 0.15f)
-        BoardTheme.CLASSIC -> Color.White.copy(alpha = 0.05f)
-    }
+private fun DrawScope.drawGrid(rows: Int, columns: Int, cellSize: Float) {
+    val color = Color.White.copy(alpha = 0.05f)
     val strokeWidth = 1.dp.toPx()
 
     for (i in 0..rows) {
         drawLine(
-            color = gridColor,
+            color = color,
             start = Offset(0f, i * cellSize),
             end = Offset(size.width, i * cellSize),
             strokeWidth = strokeWidth
@@ -191,7 +182,7 @@ private fun DrawScope.drawGrid(rows: Int, columns: Int, cellSize: Float, boardTh
     }
     for (i in 0..columns) {
         drawLine(
-            color = gridColor,
+            color = color,
             start = Offset(i * cellSize, 0f),
             end = Offset(i * cellSize, size.height),
             strokeWidth = strokeWidth

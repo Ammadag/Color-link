@@ -1,6 +1,5 @@
 package com.example.colorlink.core.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -11,12 +10,7 @@ fun ColorLinkTheme(
     themeMode: ThemeMode = ThemeMode.Dark,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (themeMode) {
-        ThemeMode.Dark -> true
-        ThemeMode.Light -> false
-        ThemeMode.System -> isSystemInDarkTheme()
-    }
-    val colors = if (darkTheme) DarkColorPalette else LightColorPalette
+    val colors = DarkColorPalette
     ProvideUiScale {
         val typography = colorLinkTypography()
         val spacing = colorLinkSpacing()

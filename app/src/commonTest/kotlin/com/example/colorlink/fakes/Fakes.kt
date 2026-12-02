@@ -87,24 +87,6 @@ class FakeUserStatsRepository(
         return false
     }
 
-    override suspend fun selectDotSkin(id: String) {
-        statsFlow.value = statsFlow.value.copy(selectedDotSkin = id)
-    }
-
-    override suspend fun unlockDotSkin(id: String) {
-        val current = statsFlow.value.unlockedDotSkins
-        statsFlow.value = statsFlow.value.copy(unlockedDotSkins = current + id, selectedDotSkin = id)
-    }
-
-    override suspend fun selectBoardTheme(id: String) {
-        statsFlow.value = statsFlow.value.copy(selectedBoardTheme = id)
-    }
-
-    override suspend fun unlockBoardTheme(id: String) {
-        val current = statsFlow.value.unlockedBoardThemes
-        statsFlow.value = statsFlow.value.copy(unlockedBoardThemes = current + id, selectedBoardTheme = id)
-    }
-
     override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {
         statsFlow.value = statsFlow.value.copy(lastDailyHintEpochDay = epochDay)
     }

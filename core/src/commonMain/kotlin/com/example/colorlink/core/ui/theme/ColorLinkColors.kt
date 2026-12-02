@@ -93,48 +93,4 @@ val DarkColorPalette = ColorLinkColors(
     gamePink = Color(0xFFFF7AC6)
 )
 
-val LightColorPalette = ColorLinkColors(
-    background = Color(0xFFF6F8FC),
-    surface = Color(0xFFF6F8FC),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFEFF2F8),
-    surfaceContainer = Color(0xFFE5E9F0),
-    surfaceContainerHigh = Color(0xFFDCE1EA),
-    surfaceContainerHighest = Color(0xFFD2D7E2),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFD2D7E2),
-    onBackground = Color(0xFF191C22),
-    onSurface = Color(0xFF191C22),
-    onSurfaceVariant = Color(0xFF434752),
-    outline = Color(0xFF737784),
-    outlineVariant = Color(0xFFC3C6D4),
-    primary = Color(0xFF2563EB),
-    primaryContainer = Color(0xFFDBEFEF),
-    onPrimary = Color(0xFFFFFFFF),
-    onPrimaryContainer = Color(0xFF001A41),
-    primaryFixed = Color(0xFFD8E2FF),
-    primaryFixedDim = Color(0xFFADC6FF),
-    secondary = Color(0xFF7E22CE),
-    secondaryContainer = Color(0xFFF3E8FF),
-    onSecondary = Color(0xFFFFFFFF),
-    onSecondaryContainer = Color(0xFF3B0764),
-    tertiary = Color(0xFF0284C7),
-    tertiaryContainer = Color(0xFFE0F2FE),
-    onTertiary = Color(0xFFFFFFFF),
-    onTertiaryContainer = Color(0xFF075985),
-    error = Color(0xFFBA1A1A),
-    errorContainer = Color(0xFFFFDAD6),
-    onError = Color(0xFFFFFFFF),
-    onErrorContainer = Color(0xFF410002),
-    // Gameplay
-    gameRed = Color(0xFFEF4444),
-    gameBlue = Color(0xFF3B82F6),
-    gameCyan = Color(0xFF06B6D4),
-    gamePurple = Color(0xFFA855F7),
-    gameGreen = Color(0xFF10B981),
-    gameYellow = Color(0xFFF59E0B),
-    gameOrange = Color(0xFFF97316),
-    gamePink = Color(0xFFEC4899)
-)
-
 val LocalColorLinkColors = staticCompositionLocalOf { DarkColorPalette }
