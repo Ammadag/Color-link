@@ -269,4 +269,49 @@ class GameplayViewModelTest {
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
         assertEquals(null, viewModel.state.value.activePath)
     }
+
+    @Test
+    fun buyingHintDeductsCoinsShowsHintAndClosesDialog() = vmTest {
+        val levelWithSolution = tinyLevel.copy(
+            solutions = listOf(
+                com.example.colorlink.domain.model.ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
+            )
+        )
+        val levelRepo = FakeLevelRepository(mapOf("l1" to levelWithSolution))
+        userStatsRepository.updateHints(0)
+        userStatsRepository.updateCoins(50)
+
+        val vm = GameplayViewModel(
+            levelRepository = levelRepo,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            buyHintUseCase = buyHintUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase
+        )
+
+        vm.handleIntent(GameplayIntent.LoadLevel("l1"))
+        vm.handleIntent(GameplayIntent.BuyHintClicked)
+
+        assertEquals(0, userStatsRepository.statsFlow.value.coins)
+        assertEquals(0, userStatsRepository.statsFlow.value.hints)
+        assertNotNull(vm.state.value.hintPath)
+        assertFalse(vm.state.value.showBuyHintDialog)
+        assertEquals(1, vm.state.value.hintsUsed)
+
+        vm.viewModelScope.cancel()
+    }
 }

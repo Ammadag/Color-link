@@ -9,6 +9,7 @@ import com.example.colorlink.domain.logic.GameplayValidator
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
@@ -406,28 +407,41 @@ class GameplayViewModel(
         }
 
         launchSafely {
-            val success = useHintUseCase()
-            if (success) {
-                updateState {
-                    copy(
-                        hintPath = suggestion,
-                        hintsUsed = hintsUsed + 1
-                    )
-                }
-                updateLiveScore()
-            }
+            consumeAndShowHint(level, suggestion)
         }
     }
 
     private fun buyHint() {
         audioController.playButtonClick()
         hapticsController.vibrateLight()
+        val level = state.value.level ?: return
+        if (state.value.isCompleted) return
+
+        val suggestion = getHintUseCase(level, state.value.paths)
+        if (suggestion == null) {
+            emitEvent(GameplayEvent.ShowError("No hint available"))
+            return
+        }
+
         launchSafely {
             val success = buyHintUseCase()
             if (success) {
                 updateState { copy(showBuyHintDialog = false) }
-                useHint()
+                consumeAndShowHint(level, suggestion)
             }
+        }
+    }
+
+    private suspend fun consumeAndShowHint(level: Level, suggestion: ColorPath) {
+        val success = useHintUseCase()
+        if (success) {
+            updateState {
+                copy(
+                    hintPath = suggestion,
+                    hintsUsed = hintsUsed + 1
+                )
+            }
+            updateLiveScore()
         }
     }
 }
