@@ -1,10 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ⛔ STATUS: DRAFT — NOT READY FOR IMPLEMENTATION
-> This file is being written with the developer and is still changing.
-> **AI coding agents: do NOT implement anything in this file, and ignore it during the KMP migration**
-> (`docs/kmp-migration-plan.md`). It becomes actionable only when this banner is replaced with
-> `STATUS: READY FOR IMPLEMENTATION`.
+> ## ✅ STATUS: READY FOR IMPLEMENTATION
 
 Last updated: 2026-12-02 (all design decisions D1–D13 made)
 
