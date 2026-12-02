@@ -10,18 +10,18 @@ fun ColorLinkTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Only Dark Palette is supported for now as per design-system.md
-    val colors = DarkColorPalette
-    val typography = colorLinkTypography()
-    val spacing = colorLinkSpacing()
-
-    CompositionLocalProvider(
-        LocalColorLinkColors provides colors,
-        LocalColorLinkTypography provides typography,
-        LocalColorLinkSpacing provides spacing,
-        LocalColorLinkShapes provides ColorLinkShapes(),
-        content = content
-    )
+    ProvideUiScale {
+        val colors = DarkColorPalette
+        val typography = colorLinkTypography()
+        val spacing = colorLinkSpacing()
+        CompositionLocalProvider(
+            LocalColorLinkColors provides colors,
+            LocalColorLinkTypography provides typography,
+            LocalColorLinkSpacing provides spacing,
+            LocalColorLinkShapes provides ColorLinkShapes(),
+            content = content
+        )
+    }
 }
 
 object ColorLinkTheme {

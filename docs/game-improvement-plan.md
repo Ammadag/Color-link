@@ -232,6 +232,26 @@ this is unfair.
 
 ---
 
+### F10 — Full-board fill requirement feels infeasible · Severity: HIGH · Status: NEEDS DECISION (see D12)
+
+**Problem (developer feedback).** A level only completes when every cell is covered
+(`GameplayValidator.checkWinCondition`). Players find this not feasible. Contributing causes found in review:
+- F1 makes 106/120 levels impossible to fill (extra Blue pairs).
+- Big boards with few pairs (Hard: 8 pairs on up to 14×15 ≈ 26 cells per path) make filling tedious.
+- When all pairs are connected but cells are empty, the game gives no feedback at all.
+
+**Options (pick one in D12):**
+- **A — Keep fill required** + add feedback: when every pair is connected and cells remain empty, emit
+  `GameplayEvent.ShowFillBoardHint` (message "Fill the whole board!") and briefly highlight the empty cells on the
+  board. Levels get more pairs on big boards (D7/D1).
+- **B — Connect-only:** level completes when all pairs are connected; empty cells are allowed. Requires
+  `checkWinCondition` change, updated `docs/gameplay-rules.md`, and new level design (D1), otherwise most levels are
+  trivial.
+- **C — Hybrid:** connecting all pairs completes the level; full coverage gives a bonus (e.g. a "Full board" star or
+  IQ points, D9/D11).
+
+---
+
 ### V1–V3 — Already fixed by the KMP migration · Status: VERIFY ONLY
 
 Confirm these are in place; do not re-implement:
@@ -277,6 +297,10 @@ Ideas being matured with the developer. Agents must ignore this section.
   Note: time-based stars push the game toward the "challenge" side of D4.
 - **D10 — Path cutting.** Drawing into another color's path is currently blocked. Flow Free instead cuts the other
   path. Which feels better?
+- **D12 — Full-board fill rule (raised 2026-12-02).** Developer finds "every cell must be covered" not feasible.
+  Options A / B / C are in F10. Recommendation: A (keep the rule; fix F1, add empty-cell feedback, more pairs on big
+  boards) because the fill rule is what makes Flow-style levels a logic puzzle — without it most boards are solved by
+  drawing short direct lines. B only works with new levels designed around paths competing for space.
 - **D11 — IQ gauge (agreed in principle, design in progress).** Two layers:
   - *Level score (live, during play):* starts at 100 each level; −10 per wasted move, −20 per hint; time over par
     deducts gradually; floor of 20 for a solve. Shown as a small gauge that dips when the player wastes a move.
