@@ -29,6 +29,7 @@ class SettingsViewModel(
                 updateSettings { copy(notificationsEnabled = intent.enabled) }
                 scheduleNotificationsUseCase(intent.enabled)
             }
+            is SettingsIntent.ToggleColorBlindMode -> updateSettings { copy(colorBlindMode = intent.enabled) }
             is SettingsIntent.LanguageSelected -> updateSettings { copy(language = intent.language) }
             SettingsIntent.BackClicked -> emitEvent(SettingsEvent.NavigateBack)
             is SettingsIntent.TabClicked -> {

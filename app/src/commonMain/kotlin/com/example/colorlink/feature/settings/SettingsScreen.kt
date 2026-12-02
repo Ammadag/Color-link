@@ -21,7 +21,8 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -101,7 +102,7 @@ fun SettingsScreen(
             // FEEDBACK SECTION
             SettingsSection(title = "FEEDBACK") {
                 SettingsToggleItem(
-                    icon = Icons.Default.VolumeUp,
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
                     label = "Sound Effects",
                     enabled = state.settings.soundEnabled,
                     onToggle = { onIntent(SettingsIntent.ToggleSound(it)) }
@@ -119,6 +120,18 @@ fun SettingsScreen(
                     label = "Haptic Feedback",
                     enabled = state.settings.hapticsEnabled,
                     onToggle = { onIntent(SettingsIntent.ToggleHaptics(it)) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
+
+            // GAMEPLAY SECTION
+            SettingsSection(title = "GAMEPLAY") {
+                SettingsToggleItem(
+                    icon = Icons.Default.Visibility,
+                    label = "Color-blind mode",
+                    enabled = state.settings.colorBlindMode,
+                    onToggle = { onIntent(SettingsIntent.ToggleColorBlindMode(it)) }
                 )
             }
 

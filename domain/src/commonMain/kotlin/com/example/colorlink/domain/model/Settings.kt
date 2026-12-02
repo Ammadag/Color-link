@@ -6,6 +6,7 @@ data class Settings(
     val hapticsEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val language: String = "English",
+    val colorBlindMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Dark,
     val isOnboardingCompleted: Boolean = false
 )

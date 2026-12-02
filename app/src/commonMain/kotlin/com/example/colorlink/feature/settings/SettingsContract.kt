@@ -18,6 +18,7 @@ sealed interface SettingsIntent {
     data class ToggleMusic(val enabled: Boolean) : SettingsIntent
     data class ToggleHaptics(val enabled: Boolean) : SettingsIntent
     data class ToggleNotifications(val enabled: Boolean) : SettingsIntent
+    data class ToggleColorBlindMode(val enabled: Boolean) : SettingsIntent
     data class LanguageSelected(val language: String) : SettingsIntent
     data object BackClicked : SettingsIntent
     data class TabClicked(val tab: MainTab) : SettingsIntent
