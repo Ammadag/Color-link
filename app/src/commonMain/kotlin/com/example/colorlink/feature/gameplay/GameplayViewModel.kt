@@ -8,6 +8,9 @@ import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
+import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
+import com.example.colorlink.domain.usecase.BuyHintUseCase
 import com.example.colorlink.domain.usecase.CalculateLevelDifficultyUseCase
 import com.example.colorlink.domain.usecase.CalculateLevelScoreUseCase
 import com.example.colorlink.domain.usecase.CalculateParTimeUseCase
@@ -45,6 +48,9 @@ class GameplayViewModel(
     private val calculateLevelScoreUseCase: CalculateLevelScoreUseCase,
     private val calculateLevelDifficultyUseCase: CalculateLevelDifficultyUseCase,
     private val updateLinkIqUseCase: UpdateLinkIqUseCase,
+    private val awardLevelCoinsUseCase: AwardLevelCoinsUseCase,
+    private val awardPackBonusUseCase: AwardPackBonusUseCase,
+    private val buyHintUseCase: BuyHintUseCase,
     private val interpolateCellsUseCase: InterpolateCellsUseCase,
     private val useHintUseCase: UseHintUseCase,
     private val getHintUseCase: GetHintUseCase,
@@ -69,6 +75,8 @@ class GameplayViewModel(
             GameplayIntent.Undo -> undo()
             GameplayIntent.Restart -> restart()
             GameplayIntent.UseHint -> useHint()
+            GameplayIntent.BuyHintClicked -> buyHint()
+            GameplayIntent.DismissBuyHintDialog -> updateState { copy(showBuyHintDialog = false) }
             GameplayIntent.PauseClicked -> pauseGame()
             GameplayIntent.ResumeClicked -> resumeGame()
             GameplayIntent.BackClicked -> emitEvent(GameplayEvent.NavigateBack)
@@ -119,6 +127,9 @@ class GameplayViewModel(
                         timeSeconds = 0,
                         parSeconds = parSecs,
                         hintsUsed = 0,
+                        coinsAwarded = 0,
+                        packBonusAwarded = 0,
+                        showBuyHintDialog = false,
                         liveScore = 100,
                         linkIqDelta = null,
                         bestMoves = progress?.bestMoves,
@@ -283,9 +294,11 @@ class GameplayViewModel(
                     difficulty = difficulty
                 )
                 val deltaInt = deltaDouble.roundToInt()
-                val updatedIq = getUserStatsUseCase().first().linkIq.roundToInt()
-
+                val coins = awardLevelCoinsUseCase(level.id, starResult.stars)
                 saveProgress(starResult.stars)
+                val packBonus = awardPackBonusUseCase(level.packId)
+
+                val updatedIq = getUserStatsUseCase().first().linkIq.roundToInt()
 
                 updateState {
                     copy(
@@ -293,6 +306,8 @@ class GameplayViewModel(
                         stars = starResult.stars,
                         perfect = starResult.perfect,
                         fast = starResult.fast,
+                        coinsAwarded = coins,
+                        packBonusAwarded = packBonus,
                         liveScore = finalScore,
                         linkIq = updatedIq,
                         linkIqDelta = deltaInt,
@@ -362,6 +377,11 @@ class GameplayViewModel(
         val level = state.value.level ?: return
         if (state.value.isCompleted) return
 
+        if (state.value.hintCount == 0) {
+            updateState { copy(showBuyHintDialog = true) }
+            return
+        }
+
         val suggestion = getHintUseCase(level, state.value.paths)
         if (suggestion == null) {
             emitEvent(GameplayEvent.ShowError("No hint available"))
@@ -378,6 +398,16 @@ class GameplayViewModel(
                     )
                 }
                 updateLiveScore()
+            }
+        }
+    }
+
+    private fun buyHint() {
+        launchSafely {
+            val success = buyHintUseCase()
+            if (success) {
+                updateState { copy(showBuyHintDialog = false) }
+                useHint()
             }
         }
     }

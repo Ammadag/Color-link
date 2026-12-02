@@ -14,6 +14,10 @@ val domainModule = module {
     factory { CalculateLevelScoreUseCase() }
     factory { CalculateLevelDifficultyUseCase() }
     factory { UpdateLinkIqUseCase(get(), get()) }
+    factory { AwardLevelCoinsUseCase(get(), get()) }
+    factory { AwardPackBonusUseCase(get(), get(), get()) }
+    factory { BuyHintUseCase(get()) }
+    factory { ClaimDailyHintUseCase(get(), get()) }
     factory { InterpolateCellsUseCase() }
     factory { GetSettingsUseCase(get()) }
     factory { GetLevelsWithProgressUseCase(get(), get()) }

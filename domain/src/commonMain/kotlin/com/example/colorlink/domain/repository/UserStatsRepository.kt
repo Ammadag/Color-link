@@ -9,5 +9,10 @@ interface UserStatsRepository {
     suspend fun updateStreaks(streaks: Int)
     suspend fun updateCoins(coins: Int)
     suspend fun updateLinkIq(value: Double)
+    suspend fun addCoins(delta: Int)
+    suspend fun addHints(delta: Int)
+    suspend fun spendCoins(amount: Int): Boolean
+    suspend fun updateLastDailyHintEpochDay(epochDay: Long)
+    suspend fun addClaimedPackBonus(packId: String)
     suspend fun updateLastPlayedDate(timestamp: Long)
 }

@@ -63,6 +63,38 @@ class FakeUserStatsRepository(
     override suspend fun updateHints(hints: Int) {
         statsFlow.value = statsFlow.value.copy(hints = hints)
     }
+
+    override suspend fun updateLinkIq(value: Double) {
+        statsFlow.value = statsFlow.value.copy(linkIq = value)
+    }
+
+    override suspend fun addCoins(delta: Int) {
+        val current = statsFlow.value.coins
+        statsFlow.value = statsFlow.value.copy(coins = maxOf(0, current + delta))
+    }
+
+    override suspend fun addHints(delta: Int) {
+        val current = statsFlow.value.hints
+        statsFlow.value = statsFlow.value.copy(hints = maxOf(0, current + delta))
+    }
+
+    override suspend fun spendCoins(amount: Int): Boolean {
+        val current = statsFlow.value.coins
+        if (current >= amount) {
+            statsFlow.value = statsFlow.value.copy(coins = current - amount)
+            return true
+        }
+        return false
+    }
+
+    override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {
+        statsFlow.value = statsFlow.value.copy(lastDailyHintEpochDay = epochDay)
+    }
+
+    override suspend fun addClaimedPackBonus(packId: String) {
+        val current = statsFlow.value.claimedPackBonuses
+        statsFlow.value = statsFlow.value.copy(claimedPackBonuses = current + packId)
+    }
 }
 
 class FixedClock(

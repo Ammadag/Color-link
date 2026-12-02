@@ -10,6 +10,7 @@ data class HomeState(
     val hints: Int = 0,
     val streakDays: Int = 0,
     val linkIq: Int = 100,
+    val canClaimDailyHint: Boolean = false,
     val unlockedWorldInfo: String = "Welcome to Color Link",
     val selectedTab: Int = 0
 )
@@ -18,6 +19,7 @@ sealed interface HomeIntent {
     data object PlayClicked : HomeIntent
     data object LevelSelectionClicked : HomeIntent
     data object DailyPuzzleClicked : HomeIntent
+    data object ClaimDailyHintClicked : HomeIntent
     data object SettingsClicked : HomeIntent
     data class TabClicked(val tab: MainTab) : HomeIntent
 }

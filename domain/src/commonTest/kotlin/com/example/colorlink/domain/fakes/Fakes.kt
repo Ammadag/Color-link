@@ -1,0 +1,70 @@
+package com.example.colorlink.domain.fakes
+
+import com.example.colorlink.domain.model.UserStats
+import com.example.colorlink.domain.repository.UserStatsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+
+class FakeUserStatsRepository(
+    initialStats: UserStats = UserStats(hints = 3, streaks = 0, coins = 100)
+) : UserStatsRepository {
+    val statsFlow = MutableStateFlow(initialStats)
+
+    override fun getUserStats(): Flow<UserStats> = statsFlow
+
+    override suspend fun updateHints(hints: Int) {
+        statsFlow.value = statsFlow.value.copy(hints = hints)
+    }
+
+    override suspend fun updateStreaks(streaks: Int) {
+        statsFlow.value = statsFlow.value.copy(streaks = streaks)
+    }
+
+    override suspend fun updateCoins(coins: Int) {
+        statsFlow.value = statsFlow.value.copy(coins = coins)
+    }
+
+    override suspend fun updateLinkIq(value: Double) {
+        statsFlow.value = statsFlow.value.copy(linkIq = value)
+    }
+
+    override suspend fun addCoins(delta: Int) {
+        val current = statsFlow.value.coins
+        statsFlow.value = statsFlow.value.copy(coins = maxOf(0, current + delta))
+    }
+
+    override suspend fun addHints(delta: Int) {
+        val current = statsFlow.value.hints
+        statsFlow.value = statsFlow.value.copy(hints = maxOf(0, current + delta))
+    }
+
+    override suspend fun spendCoins(amount: Int): Boolean {
+        val current = statsFlow.value.coins
+        if (current >= amount) {
+            statsFlow.value = statsFlow.value.copy(coins = current - amount)
+            return true
+        }
+        return false
+    }
+
+    override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {
+        statsFlow.value = statsFlow.value.copy(lastDailyHintEpochDay = epochDay)
+    }
+
+    override suspend fun addClaimedPackBonus(packId: String) {
+        val current = statsFlow.value.claimedPackBonuses
+        statsFlow.value = statsFlow.value.copy(claimedPackBonuses = current + packId)
+    }
+
+    override suspend fun updateLastPlayedDate(timestamp: Long) {
+        statsFlow.value = statsFlow.value.copy(lastPlayedDate = timestamp)
+    }
+}
+
+class FixedClock(
+    private val nowInstant: Instant = Instant.parse("2026-01-02T01:00:00Z")
+) : Clock {
+    override fun now(): Instant = nowInstant
+}

@@ -1,5 +1,6 @@
 package com.example.colorlink.domain.usecase
 
+import com.example.colorlink.domain.fakes.FakeUserStatsRepository
 import com.example.colorlink.domain.model.UserStats
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

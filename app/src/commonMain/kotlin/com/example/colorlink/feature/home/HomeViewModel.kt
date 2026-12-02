@@ -1,6 +1,7 @@
 package com.example.colorlink.feature.home
 
 import com.example.colorlink.core.mvi.StateViewModel
+import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
@@ -13,7 +14,8 @@ class HomeViewModel(
     private val getProgressSummaryUseCase: GetProgressSummaryUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
     private val updateStreakUseCase: UpdateStreakUseCase,
-    private val getContinueLevelUseCase: GetContinueLevelUseCase
+    private val getContinueLevelUseCase: GetContinueLevelUseCase,
+    private val claimDailyHintUseCase: ClaimDailyHintUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -41,6 +43,10 @@ class HomeViewModel(
                 emitEvent(HomeEvent.NavigateToDailyPuzzle)
             }
 
+            HomeIntent.ClaimDailyHintClicked -> {
+                claimDailyHint()
+            }
+
             HomeIntent.SettingsClicked -> {
                 emitEvent(HomeEvent.NavigateToSettings)
             }
@@ -59,12 +65,14 @@ class HomeViewModel(
         launchSafely {
             val summary = getProgressSummaryUseCase()
             val continueLevel = getContinueLevelUseCase()
+            val available = claimDailyHintUseCase.isAvailable()
 
             updateState {
                 copy(
                     totalStars = summary.totalStars,
                     continueLevelId = continueLevel?.id,
                     displayLevelNumber = continueLevel?.number ?: 1,
+                    canClaimDailyHint = available,
                     unlockedWorldInfo = continueLevel?.let { "Pack: ${it.packId.replaceFirstChar { c -> c.uppercase() }}" } ?: "All levels complete!"
                 )
             }
@@ -74,14 +82,25 @@ class HomeViewModel(
     private fun observeUserStats() {
         launchSafely {
             getUserStatsUseCase().collectLatest { stats ->
+                val available = claimDailyHintUseCase.isAvailable()
                 updateState {
                     copy(
                         hints = stats.hints,
                         streakDays = stats.streaks,
                         coins = stats.coins,
+                        canClaimDailyHint = available,
                         linkIq = stats.linkIq.roundToInt()
                     )
                 }
+            }
+        }
+    }
+
+    private fun claimDailyHint() {
+        launchSafely {
+            val success = claimDailyHintUseCase()
+            if (success) {
+                updateState { copy(canClaimDailyHint = false) }
             }
         }
     }

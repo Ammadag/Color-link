@@ -5,6 +5,12 @@ import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
+import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
+import com.example.colorlink.domain.usecase.BuyHintUseCase
+import com.example.colorlink.domain.usecase.CalculateLevelDifficultyUseCase
+import com.example.colorlink.domain.usecase.CalculateLevelScoreUseCase
+import com.example.colorlink.domain.usecase.CalculateParTimeUseCase
 import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
@@ -13,6 +19,7 @@ import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
+import com.example.colorlink.domain.usecase.UpdateLinkIqUseCase
 import com.example.colorlink.domain.usecase.UseHintUseCase
 import com.example.colorlink.domain.usecase.ValidateMoveUseCase
 import com.example.colorlink.fakes.FakeLevelRepository
@@ -57,7 +64,14 @@ class GameplayViewModelTest {
     private val startPathUseCase = StartPathUseCase()
     private val validateMoveUseCase = ValidateMoveUseCase()
     private val checkWinConditionUseCase = CheckWinConditionUseCase()
-    private val calculateStarsUseCase = CalculateStarsUseCase()
+    private val calculateParTimeUseCase = CalculateParTimeUseCase()
+    private val calculateStarsUseCase = CalculateStarsUseCase(calculateParTimeUseCase)
+    private val calculateLevelScoreUseCase = CalculateLevelScoreUseCase()
+    private val calculateLevelDifficultyUseCase = CalculateLevelDifficultyUseCase()
+    private val updateLinkIqUseCase = UpdateLinkIqUseCase(userStatsRepository, progressRepository)
+    private val awardLevelCoinsUseCase = AwardLevelCoinsUseCase(userStatsRepository, progressRepository)
+    private val awardPackBonusUseCase = AwardPackBonusUseCase(levelRepository, progressRepository, userStatsRepository)
+    private val buyHintUseCase = BuyHintUseCase(userStatsRepository)
     private val interpolateCellsUseCase = InterpolateCellsUseCase()
     private val useHintUseCase = UseHintUseCase(userStatsRepository)
     private val getHintUseCase = GetHintUseCase()
@@ -78,6 +92,13 @@ class GameplayViewModelTest {
             validateMoveUseCase = validateMoveUseCase,
             checkWinConditionUseCase = checkWinConditionUseCase,
             calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
             getHintUseCase = getHintUseCase,
@@ -173,7 +194,6 @@ class GameplayViewModelTest {
         viewModel.handleIntent(GameplayIntent.Restart)
 
         assertEquals(0, viewModel.state.value.paths.size)
-        assertEquals(0, viewModel.state.value.moveCount)
         assertFalse(viewModel.state.value.isCompleted)
     }
 

@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.example.colorlink.domain.model.Economy
 import com.example.colorlink.domain.model.UserStats
 import com.example.colorlink.domain.repository.UserStatsRepository
 import kotlinx.coroutines.flow.Flow
@@ -20,15 +22,19 @@ class UserStatsRepositoryImpl(
         val streaks = intPreferencesKey("user_streaks")
         val coins = intPreferencesKey("user_coins")
         val linkIq = doublePreferencesKey("user_link_iq")
+        val lastDailyHintEpochDay = longPreferencesKey("user_last_daily_hint_day")
+        val claimedPackBonuses = stringSetPreferencesKey("user_claimed_pack_bonuses")
         val lastPlayedDate = longPreferencesKey("last_played_date")
     }
 
     override fun getUserStats(): Flow<UserStats> = dataStore.data.map { preferences ->
         UserStats(
-            hints = preferences[Keys.hints] ?: 5, // Default 5 hints
+            hints = preferences[Keys.hints] ?: Economy.STARTING_HINTS,
             streaks = preferences[Keys.streaks] ?: 0,
             coins = preferences[Keys.coins] ?: 0,
             linkIq = preferences[Keys.linkIq] ?: 100.0,
+            lastDailyHintEpochDay = preferences[Keys.lastDailyHintEpochDay],
+            claimedPackBonuses = preferences[Keys.claimedPackBonuses] ?: emptySet(),
             lastPlayedDate = preferences[Keys.lastPlayedDate]
         )
     }
@@ -54,6 +60,45 @@ class UserStatsRepositoryImpl(
     override suspend fun updateLinkIq(value: Double) {
         dataStore.edit { preferences ->
             preferences[Keys.linkIq] = value
+        }
+    }
+
+    override suspend fun addCoins(delta: Int) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.coins] ?: 0
+            preferences[Keys.coins] = maxOf(0, current + delta)
+        }
+    }
+
+    override suspend fun addHints(delta: Int) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.hints] ?: Economy.STARTING_HINTS
+            preferences[Keys.hints] = maxOf(0, current + delta)
+        }
+    }
+
+    override suspend fun spendCoins(amount: Int): Boolean {
+        var success = false
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.coins] ?: 0
+            if (current >= amount) {
+                preferences[Keys.coins] = current - amount
+                success = true
+            }
+        }
+        return success
+    }
+
+    override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {
+        dataStore.edit { preferences ->
+            preferences[Keys.lastDailyHintEpochDay] = epochDay
+        }
+    }
+
+    override suspend fun addClaimedPackBonus(packId: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.claimedPackBonuses] ?: emptySet()
+            preferences[Keys.claimedPackBonuses] = current + packId
         }
     }
 

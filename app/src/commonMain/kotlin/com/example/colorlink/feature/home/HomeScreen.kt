@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -79,6 +80,40 @@ fun HomeScreen(
                     shape = ColorLinkTheme.shapes.large
                 ) {
                     MiniBoardPreview()
+                }
+            }
+
+            if (state.canClaimDailyHint) {
+                item {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onIntent(HomeIntent.ClaimDailyHintClicked) }
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "DAILY GIFT",
+                                    style = ColorLinkTheme.typography.labelSm.copy(fontSize = 8.ssp()),
+                                    color = ColorLinkTheme.colors.gameCyan
+                                )
+                                Text(
+                                    text = "1 Free Hint Available!",
+                                    style = ColorLinkTheme.typography.bodyLg,
+                                    color = ColorLinkTheme.colors.onSurface
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.CardGiftcard,
+                                contentDescription = null,
+                                tint = ColorLinkTheme.colors.gameCyan,
+                                modifier = Modifier.size(24.sdp())
+                            )
+                        }
+                    }
                 }
             }
 
