@@ -249,4 +249,24 @@ class GameplayViewModelTest {
         assertEquals(null, state.linkIqDelta)
         assertEquals(0, state.coinsAwarded)
     }
+
+    @Test
+    fun completingLastLevelOfPackAwardsPackBonusAndBlocksInput() = vmTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+        // Connect Red: (0,0) -> (0,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        // Connect Blue: (1,0) -> (1,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+        assertTrue(viewModel.state.value.isCompleted)
+        assertEquals(50, viewModel.state.value.packBonusAwarded)
+
+        // Try input after win
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        assertEquals(null, viewModel.state.value.activePath)
+    }
 }

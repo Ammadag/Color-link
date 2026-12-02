@@ -288,6 +288,7 @@ class GameplayViewModel(
         val level = state.value.level ?: return
         val isWon = checkWinConditionUseCase(level, paths)
         if (isWon) {
+            stopTimer()
             audioController.playLevelWin()
             hapticsController.vibrateSuccess()
             val starResult = calculateStarsUseCase(level, state.value.moveCount, state.value.timeSeconds)
@@ -301,6 +302,17 @@ class GameplayViewModel(
             )
             val difficulty = calculateLevelDifficultyUseCase(level)
 
+            updateState {
+                copy(
+                    isCompleted = true,
+                    stars = starResult.stars,
+                    perfect = starResult.perfect,
+                    fast = starResult.fast,
+                    liveScore = finalScore,
+                    emptyCellsHint = emptySet()
+                )
+            }
+
             launchSafely {
                 val deltaDouble = updateLinkIqUseCase(
                     levelId = level.id,
@@ -309,26 +321,23 @@ class GameplayViewModel(
                 )
                 val deltaInt = deltaDouble.roundToInt()
                 val coins = awardLevelCoinsUseCase(level.id, starResult.stars)
-                saveProgress(starResult.stars)
+                val newBest = saveLevelProgressUseCase(
+                    levelId = level.id,
+                    moves = state.value.moveCount,
+                    stars = starResult.stars
+                )
                 val packBonus = awardPackBonusUseCase(level.packId)
-
                 val updatedIq = getUserStatsUseCase().first().linkIq.roundToInt()
 
                 updateState {
                     copy(
-                        isCompleted = true,
-                        stars = starResult.stars,
-                        perfect = starResult.perfect,
-                        fast = starResult.fast,
                         coinsAwarded = coins,
                         packBonusAwarded = packBonus,
-                        liveScore = finalScore,
                         linkIq = updatedIq,
                         linkIqDelta = deltaInt,
-                        emptyCellsHint = emptySet()
+                        bestMoves = newBest
                     )
                 }
-                stopTimer()
                 emitEvent(GameplayEvent.ShowLevelComplete)
                 emitEvent(GameplayEvent.PlayWinAnimation)
             }
@@ -337,18 +346,6 @@ class GameplayViewModel(
             updateState { copy(emptyCellsHint = empty) }
         } else {
             updateState { copy(emptyCellsHint = emptySet()) }
-        }
-    }
-
-    private fun saveProgress(stars: Int) {
-        val level = state.value.level ?: return
-        launchSafely {
-            val newBest = saveLevelProgressUseCase(
-                levelId = level.id,
-                moves = state.value.moveCount,
-                stars = stars
-            )
-            updateState { copy(bestMoves = newBest) }
         }
     }
 
