@@ -186,4 +186,14 @@ class GameplayViewModelTest {
 
         assertEquals(initialHints, userStatsRepository.statsFlow.value.hints)
     }
+
+    @Test
+    fun appBackgroundedPausesTimer() = runTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        assertFalse(viewModel.state.value.isPaused)
+
+        viewModel.handleIntent(GameplayIntent.AppBackgrounded)
+
+        assertTrue(viewModel.state.value.isPaused)
+    }
 }

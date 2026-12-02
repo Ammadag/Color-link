@@ -3,6 +3,8 @@ package com.example.colorlink.feature.gameplay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -15,6 +17,10 @@ fun GameplayRoute(
     viewModel: GameplayViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.handleIntent(GameplayIntent.AppBackgrounded)
+    }
 
     LaunchedEffect(levelId) {
         viewModel.handleIntent(GameplayIntent.LoadLevel(levelId))

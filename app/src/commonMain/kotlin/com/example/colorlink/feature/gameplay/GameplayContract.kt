@@ -33,6 +33,7 @@ sealed interface GameplayIntent {
     data object PauseClicked : GameplayIntent
     data object ResumeClicked : GameplayIntent
     data object BackClicked : GameplayIntent
+    data object AppBackgrounded : GameplayIntent
     data object LevelCompleteNextLevelClicked : GameplayIntent
     data object LevelCompleteReplayClicked : GameplayIntent
     data object LevelCompleteLevelsClicked : GameplayIntent

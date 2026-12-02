@@ -55,6 +55,11 @@ class GameplayViewModel(
             GameplayIntent.PauseClicked -> pauseGame()
             GameplayIntent.ResumeClicked -> resumeGame()
             GameplayIntent.BackClicked -> emitEvent(GameplayEvent.NavigateBack)
+            GameplayIntent.AppBackgrounded -> {
+                if (state.value.level != null && !state.value.isCompleted) {
+                    pauseGame()
+                }
+            }
             GameplayIntent.LevelCompleteNextLevelClicked -> navigateToNextLevel()
             GameplayIntent.LevelCompleteReplayClicked -> restart()
             GameplayIntent.LevelCompleteLevelsClicked -> emitEvent(GameplayEvent.NavigateToLevelSelection)
