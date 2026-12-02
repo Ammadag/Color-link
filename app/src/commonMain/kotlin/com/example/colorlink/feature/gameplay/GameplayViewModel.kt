@@ -1,5 +1,9 @@
 package com.example.colorlink.feature.gameplay
 
+import com.example.colorlink.core.audio.AudioController
+import com.example.colorlink.core.audio.NoOpAudioController
+import com.example.colorlink.core.haptics.HapticsController
+import com.example.colorlink.core.haptics.NoOpHapticsController
 import com.example.colorlink.core.mvi.StateViewModel
 import com.example.colorlink.domain.logic.GameplayValidator
 import com.example.colorlink.domain.model.BoardPosition
@@ -56,7 +60,9 @@ class GameplayViewModel(
     private val getHintUseCase: GetHintUseCase,
     private val saveLevelProgressUseCase: SaveLevelProgressUseCase,
     private val getNextLevelUseCase: GetNextLevelUseCase,
-    private val getUserStatsUseCase: GetUserStatsUseCase
+    private val getUserStatsUseCase: GetUserStatsUseCase,
+    private val audioController: AudioController = NoOpAudioController(),
+    private val hapticsController: HapticsController = NoOpHapticsController()
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
 
     private val history = ArrayDeque<HistorySnapshot>()
@@ -192,6 +198,8 @@ class GameplayViewModel(
         val (newPaths, activePath) = startPathUseCase(level, state.value.paths, position)
 
         if (activePath != null) {
+            audioController.playPathStart()
+            hapticsController.vibrateLight()
             history.addLast(HistorySnapshot(state.value.paths, state.value.lastMovedColor))
             updateState {
                 copy(
@@ -224,6 +232,8 @@ class GameplayViewModel(
                 }
 
                 is MoveResult.Completed -> {
+                    audioController.playPathConnect()
+                    hapticsController.vibrateLight()
                     updatedPaths = updatedPaths + result.completedPath
                     val color = result.completedPath.color
                     val isNewColor = color != state.value.lastMovedColor
@@ -276,6 +286,8 @@ class GameplayViewModel(
         val level = state.value.level ?: return
         val isWon = checkWinConditionUseCase(level, paths)
         if (isWon) {
+            audioController.playLevelWin()
+            hapticsController.vibrateSuccess()
             val starResult = calculateStarsUseCase(level, state.value.moveCount, state.value.timeSeconds)
             val pairs = level.dots.map { it.color }.distinct().size
             val wastedMoves = maxOf(0, state.value.moveCount - pairs)
@@ -344,6 +356,8 @@ class GameplayViewModel(
     }
 
     private fun undo() {
+        audioController.playButtonClick()
+        hapticsController.vibrateLight()
         if (history.isNotEmpty() && !state.value.isCompleted) {
             val snapshot = history.removeLast()
             updateState {
@@ -358,6 +372,8 @@ class GameplayViewModel(
     }
 
     private fun restart() {
+        audioController.playButtonClick()
+        hapticsController.vibrateLight()
         updateState {
             copy(
                 paths = emptyList(),
@@ -374,6 +390,8 @@ class GameplayViewModel(
     }
 
     private fun useHint() {
+        audioController.playButtonClick()
+        hapticsController.vibrateLight()
         val level = state.value.level ?: return
         if (state.value.isCompleted) return
 
@@ -403,6 +421,8 @@ class GameplayViewModel(
     }
 
     private fun buyHint() {
+        audioController.playButtonClick()
+        hapticsController.vibrateLight()
         launchSafely {
             val success = buyHintUseCase()
             if (success) {

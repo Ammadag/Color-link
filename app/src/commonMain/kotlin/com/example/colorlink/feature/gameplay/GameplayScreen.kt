@@ -54,6 +54,7 @@ import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.model.LinkIqTier
 import com.example.colorlink.feature.gameplay.components.GameBoard
 
 @Composable
@@ -180,6 +181,10 @@ fun GameplayScreen(
                 perfect = state.perfect,
                 fast = state.fast,
                 best = state.bestMoves ?: state.moveCount,
+                linkIq = state.linkIq,
+                linkIqDelta = state.linkIqDelta,
+                coinsAwarded = state.coinsAwarded,
+                packBonusAwarded = state.packBonusAwarded,
                 hasNextLevel = state.nextLevelId != null,
                 onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
                 onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
@@ -199,6 +204,10 @@ private fun LevelCompleteOverlay(
     perfect: Boolean,
     fast: Boolean,
     best: Int,
+    linkIq: Int,
+    linkIqDelta: Int?,
+    coinsAwarded: Int,
+    packBonusAwarded: Int,
     hasNextLevel: Boolean,
     onNextLevel: () -> Unit,
     onReplay: () -> Unit,
@@ -243,6 +252,42 @@ private fun LevelCompleteOverlay(
                 }
 
                 Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
+
+                val iqText = when {
+                    linkIqDelta == null || linkIqDelta == 0 -> "Replay — Link IQ unchanged"
+                    linkIqDelta > 0 -> "Link IQ $linkIq (+$linkIqDelta) • ${LinkIqTier.tierFor(linkIq).label}"
+                    else -> "Link IQ $linkIq ($linkIqDelta) • ${LinkIqTier.tierFor(linkIq).label}"
+                }
+                Text(
+                    text = iqText,
+                    style = ColorLinkTheme.typography.labelLg,
+                    color = ColorLinkTheme.colors.tertiary
+                )
+
+                Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackSm))
+
+                if (coinsAwarded > 0 || packBonusAwarded > 0) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (coinsAwarded > 0) {
+                            Text(
+                                text = "+$coinsAwarded coins",
+                                style = ColorLinkTheme.typography.labelLg,
+                                color = ColorLinkTheme.colors.gameYellow
+                            )
+                        }
+                        if (packBonusAwarded > 0) {
+                            Text(
+                                text = "• Pack Bonus +$packBonusAwarded!",
+                                style = ColorLinkTheme.typography.labelLg,
+                                color = ColorLinkTheme.colors.gameYellow
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackSm))
+                }
 
                 Column(
                     modifier = Modifier
@@ -412,6 +457,10 @@ fun LevelCompleteOverlayPreview() {
             perfect = true,
             fast = false,
             best = 4,
+            linkIq = 105,
+            linkIqDelta = 2,
+            coinsAwarded = 25,
+            packBonusAwarded = 0,
             hasNextLevel = true,
             onNextLevel = {},
             onReplay = {},
