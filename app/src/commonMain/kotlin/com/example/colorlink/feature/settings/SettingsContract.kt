@@ -1,11 +1,13 @@
 package com.example.colorlink.feature.settings
 
+import androidx.compose.runtime.Immutable
 import com.example.colorlink.domain.model.BoardTheme
 import com.example.colorlink.domain.model.DotSkin
 import com.example.colorlink.domain.model.Settings
 import com.example.colorlink.domain.model.ThemeMode
 import com.example.colorlink.ui.navigation.MainTab
 
+@Immutable
 data class SettingsState(
     val settings: Settings = Settings(),
     val coins: Int = 0,

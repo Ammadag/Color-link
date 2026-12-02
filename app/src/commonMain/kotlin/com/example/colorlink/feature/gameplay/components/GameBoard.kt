@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -50,10 +51,16 @@ fun GameBoard(
     val colors = ColorLinkTheme.colors
     val density = LocalDensity.current
 
-    // Pre-calculate path colors to avoid @Composable calls inside DrawScope
-    val resolvedPaths = paths.map { it.cells to it.color.toComposeColor(colors) }
-    val resolvedActivePath = activePath?.let { it.cells to it.color.toComposeColor(colors) }
-    val resolvedHintPath = hintPath?.let { it.cells to it.color.toComposeColor(colors) }
+    // Pre-calculate path colors and memoize to eliminate recomposition overhead
+    val resolvedPaths = remember(paths, colors) {
+        paths.map { it.cells to it.color.toComposeColor(colors) }
+    }
+    val resolvedActivePath = remember(activePath, colors) {
+        activePath?.let { it.cells to it.color.toComposeColor(colors) }
+    }
+    val resolvedHintPath = remember(hintPath, colors) {
+        hintPath?.let { it.cells to it.color.toComposeColor(colors) }
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -124,7 +131,8 @@ fun GameBoard(
                 DotNode(
                     color = dot.color,
                     isActive = isActive,
-                    dotSize = cellSizeDp * 0.6f
+                    dotSize = cellSizeDp * 0.6f,
+                    skin = dotSkin
                 )
             }
         }

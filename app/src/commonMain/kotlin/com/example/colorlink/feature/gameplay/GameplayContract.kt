@@ -1,10 +1,12 @@
 package com.example.colorlink.feature.gameplay
 
+import androidx.compose.runtime.Immutable
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
 
+@Immutable
 data class GameplayState(
     val isLoading: Boolean = false,
     val level: Level? = null,

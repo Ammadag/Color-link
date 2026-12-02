@@ -1,7 +1,9 @@
 package com.example.colorlink.feature.home
 
+import androidx.compose.runtime.Immutable
 import com.example.colorlink.ui.navigation.MainTab
 
+@Immutable
 data class HomeState(
     val continueLevelId: String? = null,
     val displayLevelNumber: Int = 1,

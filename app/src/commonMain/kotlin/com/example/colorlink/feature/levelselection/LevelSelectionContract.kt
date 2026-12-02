@@ -1,8 +1,10 @@
 package com.example.colorlink.feature.levelselection
 
+import androidx.compose.runtime.Immutable
 import com.example.colorlink.domain.model.LevelWithProgress
 import com.example.colorlink.ui.navigation.MainTab
 
+@Immutable
 data class LevelSelectionState(
     val isLoading: Boolean = false,
     val levels: List<LevelWithProgress> = emptyList(),
