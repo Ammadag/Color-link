@@ -55,11 +55,11 @@ class LevelRepositoryImplTest {
     }
 
     @Test
-    fun getLevelByNumberPrefix() = runTest {
+    fun getLevelById() = runTest {
         val reader = FakeLevelAssetReader(mapOf("classic" to sampleJson))
         val repo = LevelRepositoryImpl(reader, json)
 
-        val level = repo.getLevel("level_1")
+        val level = repo.getLevel("c1")
 
         assertEquals("c1", level.id)
         assertEquals(1, level.number)

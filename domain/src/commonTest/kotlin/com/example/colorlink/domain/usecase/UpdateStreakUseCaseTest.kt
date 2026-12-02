@@ -1,37 +1,13 @@
 package com.example.colorlink.domain.usecase
 
+import com.example.colorlink.domain.fakes.FakeUserStatsRepository
 import com.example.colorlink.domain.model.UserStats
-import com.example.colorlink.domain.repository.UserStatsRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
-
-class FakeUserStatsRepository(initialStats: UserStats = UserStats(hints = 3, streaks = 0, coins = 100, lastPlayedDate = null)) : UserStatsRepository {
-    val statsFlow = MutableStateFlow(initialStats)
-
-    override fun getUserStats(): Flow<UserStats> = statsFlow
-
-    override suspend fun updateStreaks(streaks: Int) {
-        statsFlow.value = statsFlow.value.copy(streaks = streaks)
-    }
-
-    override suspend fun updateLastPlayedDate(dateMillis: Long) {
-        statsFlow.value = statsFlow.value.copy(lastPlayedDate = dateMillis)
-    }
-
-    override suspend fun updateCoins(coins: Int) {
-        statsFlow.value = statsFlow.value.copy(coins = coins)
-    }
-
-    override suspend fun updateHints(hints: Int) {
-        statsFlow.value = statsFlow.value.copy(hints = hints)
-    }
-}
 
 class UpdateStreakUseCaseTest {
 

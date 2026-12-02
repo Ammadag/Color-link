@@ -92,7 +92,9 @@ class GameplayViewModel(
                 }
             }
             GameplayIntent.LevelCompleteNextLevelClicked -> navigateToNextLevel()
-            GameplayIntent.LevelCompleteReplayClicked -> restart()
+            GameplayIntent.LevelCompleteReplayClicked -> {
+                state.value.level?.let { loadLevel(it.id) }
+            }
             GameplayIntent.LevelCompleteLevelsClicked -> emitEvent(GameplayEvent.NavigateToLevelSelection)
         }
     }

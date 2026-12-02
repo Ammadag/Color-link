@@ -14,16 +14,20 @@ class FakeUserStatsRepository(
 
     override fun getUserStats(): Flow<UserStats> = statsFlow
 
-    override suspend fun updateHints(hints: Int) {
-        statsFlow.value = statsFlow.value.copy(hints = hints)
-    }
-
     override suspend fun updateStreaks(streaks: Int) {
         statsFlow.value = statsFlow.value.copy(streaks = streaks)
     }
 
+    override suspend fun updateLastPlayedDate(dateMillis: Long) {
+        statsFlow.value = statsFlow.value.copy(lastPlayedDate = dateMillis)
+    }
+
     override suspend fun updateCoins(coins: Int) {
         statsFlow.value = statsFlow.value.copy(coins = coins)
+    }
+
+    override suspend fun updateHints(hints: Int) {
+        statsFlow.value = statsFlow.value.copy(hints = hints)
     }
 
     override suspend fun updateLinkIq(value: Double) {
@@ -49,6 +53,24 @@ class FakeUserStatsRepository(
         return false
     }
 
+    override suspend fun selectDotSkin(id: String) {
+        statsFlow.value = statsFlow.value.copy(selectedDotSkin = id)
+    }
+
+    override suspend fun unlockDotSkin(id: String) {
+        val current = statsFlow.value.unlockedDotSkins
+        statsFlow.value = statsFlow.value.copy(unlockedDotSkins = current + id, selectedDotSkin = id)
+    }
+
+    override suspend fun selectBoardTheme(id: String) {
+        statsFlow.value = statsFlow.value.copy(selectedBoardTheme = id)
+    }
+
+    override suspend fun unlockBoardTheme(id: String) {
+        val current = statsFlow.value.unlockedBoardThemes
+        statsFlow.value = statsFlow.value.copy(unlockedBoardThemes = current + id, selectedBoardTheme = id)
+    }
+
     override suspend fun updateLastDailyHintEpochDay(epochDay: Long) {
         statsFlow.value = statsFlow.value.copy(lastDailyHintEpochDay = epochDay)
     }
@@ -56,10 +78,6 @@ class FakeUserStatsRepository(
     override suspend fun addClaimedPackBonus(packId: String) {
         val current = statsFlow.value.claimedPackBonuses
         statsFlow.value = statsFlow.value.copy(claimedPackBonuses = current + packId)
-    }
-
-    override suspend fun updateLastPlayedDate(timestamp: Long) {
-        statsFlow.value = statsFlow.value.copy(lastPlayedDate = timestamp)
     }
 }
 

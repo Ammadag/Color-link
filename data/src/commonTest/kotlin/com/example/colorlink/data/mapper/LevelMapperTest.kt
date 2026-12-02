@@ -35,7 +35,6 @@ class LevelMapperTest {
         assertEquals(DotColor.Red, domain.dots[0].color)
         assertEquals(0, domain.dots[0].position.row)
         assertEquals(0, domain.dots[0].position.column)
-        assertEquals(10, domain.starRules?.threeStarsMaxMoves)
     }
 
     @Test

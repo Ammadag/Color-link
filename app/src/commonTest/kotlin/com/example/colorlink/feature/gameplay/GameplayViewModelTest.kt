@@ -1,5 +1,6 @@
 package com.example.colorlink.feature.gameplay
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
@@ -28,6 +29,9 @@ import com.example.colorlink.fakes.FakeUserStatsRepository
 import com.example.colorlink.fakes.FixedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -82,6 +86,10 @@ class GameplayViewModelTest {
     private lateinit var viewModel: GameplayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
 
+    private fun vmTest(body: suspend TestScope.() -> Unit): TestResult = runTest {
+        try { body() } finally { viewModel.viewModelScope.cancel() }
+    }
+
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
@@ -114,7 +122,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun loadLevelPutsLevelInState() = runTest {
+    fun loadLevelPutsLevelInState() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
 
         viewModel.state.test {
@@ -125,7 +133,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun startPathOnDotCreatesActivePath() = runTest {
+    fun startPathOnDotCreatesActivePath() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
 
@@ -138,7 +146,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun draggingToMatchingDotCompletesPath() = runTest {
+    fun draggingToMatchingDotCompletesPath() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
         viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
@@ -152,7 +160,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun fillingBoardCompletesLevelAndSavesProgress() = runTest {
+    fun fillingBoardCompletesLevelAndSavesProgress() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
 
         // Connect Red: (0,0) -> (0,1)
@@ -173,7 +181,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun undoRestoresPreviousPaths() = runTest {
+    fun undoRestoresPreviousPaths() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
         viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
@@ -186,7 +194,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun restartClearsPathsAndMoves() = runTest {
+    fun restartClearsPathsAndMoves() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
         viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
@@ -198,7 +206,7 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun hintNotConsumedWhenNoSuggestionExists() = runTest {
+    fun hintNotConsumedWhenNoSuggestionExists() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         val initialHints = userStatsRepository.statsFlow.value.hints
 
@@ -208,12 +216,37 @@ class GameplayViewModelTest {
     }
 
     @Test
-    fun appBackgroundedPausesTimer() = runTest {
+    fun appBackgroundedPausesTimer() = vmTest {
         viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
         assertFalse(viewModel.state.value.isPaused)
 
         viewModel.handleIntent(GameplayIntent.AppBackgrounded)
 
         assertTrue(viewModel.state.value.isPaused)
+    }
+
+    @Test
+    fun replayResetsEverything() = vmTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+        // Connect Red: (0,0) -> (0,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        // Connect Blue: (1,0) -> (1,1)
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+        assertTrue(viewModel.state.value.isCompleted)
+
+        viewModel.handleIntent(GameplayIntent.LevelCompleteReplayClicked)
+
+        val state = viewModel.state.value
+        assertEquals(0, state.moveCount)
+        assertEquals(0, state.timeSeconds)
+        assertEquals(0, state.hintsUsed)
+        assertFalse(state.isCompleted)
+        assertEquals(null, state.linkIqDelta)
+        assertEquals(0, state.coinsAwarded)
     }
 }
