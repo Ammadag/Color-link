@@ -2,13 +2,13 @@ package com.example.colorlink.data.mapper
 
 import com.example.colorlink.data.model.*
 import com.example.colorlink.domain.model.DotColor
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class LevelMapperTest {
 
     @Test
-    fun `map LevelDto to Domain Level`() {
+    fun mapLevelDtoToDomainLevel() {
         val dto = LevelDto(
             id = "test_001",
             number = 1,

@@ -277,3 +277,16 @@ Ideas being matured with the developer. Agents must ignore this section.
   Note: time-based stars push the game toward the "challenge" side of D4.
 - **D10 — Path cutting.** Drawing into another color's path is currently blocked. Flow Free instead cuts the other
   path. Which feels better?
+- **D11 — IQ gauge (agreed in principle, design in progress).** Two layers:
+  - *Level score (live, during play):* starts at 100 each level; −10 per wasted move, −20 per hint; time over par
+    deducts gradually; floor of 20 for a solve. Shown as a small gauge that dips when the player wastes a move.
+  - *IQ rating (persistent):* starts at 100, shown on a 70–160 gauge. After a level, it moves toward the level score,
+    weighted by difficulty: a great score on a hard level raises it a lot, a poor score on an easy level lowers it,
+    a normal score on an easy level barely moves it (Elo-style, so it goes up **and** down and stays meaningful
+    instead of only growing). Only the first completion of a level counts, so replaying easy levels can't farm it.
+  - Open: (1) definition of a "wrong move" — recommended: a wasted move (moves beyond the pair count). Comparing with
+    the stored solution is unreliable while levels have multiple solutions (D1). Penalising invalid touches would
+    punish finger slips. (2) Rating that rises and falls vs. points that only accumulate. (3) Does restart reset the
+    level score or keep penalties? (4) Naming: "IQ" is a fun label, not a real measurement — consider "Link IQ" and
+    avoid store-listing claims that it measures intelligence. (5) Needs a per-level difficulty value; interim: pack
+    tier + board size, later from the D1 solver.
