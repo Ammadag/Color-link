@@ -25,6 +25,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import com.example.colorlink.core.ui.components.ShapeGlyph
+import com.example.colorlink.domain.repository.SettingsRepository
+import org.koin.compose.koinInject
 import com.example.colorlink.core.ui.components.DotNode
 import com.example.colorlink.core.ui.components.toComposeColor
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
@@ -42,10 +47,16 @@ fun GameBoard(
     onEndDrag: () -> Unit,
     modifier: Modifier = Modifier,
     hintPath: ColorPath? = null,
-    emptyCellsHint: Set<BoardPosition> = emptySet()
+    emptyCellsHint: Set<BoardPosition> = emptySet(),
+    settingsRepository: SettingsRepository = koinInject()
 ) {
     val colors = ColorLinkTheme.colors
     val density = LocalDensity.current
+
+    val settings by settingsRepository.getSettings().collectAsState(
+        initial = com.example.colorlink.domain.model.Settings()
+    )
+    val colorBlindMode = settings.colorBlindMode
 
     // Pre-calculate path colors and memoize to eliminate recomposition overhead
     val resolvedPaths = remember(paths, colors) {
@@ -110,6 +121,35 @@ fun GameBoard(
             }
         }
 
+        if (colorBlindMode) {
+            resolvedHintPath?.let { (cells, _) ->
+                val first = cells.firstOrNull()
+                val shape = level.dots.find { it.position == first }?.shape
+                if (first != null && shape != null) {
+                    val x = with(density) { (first.column * cellSize).toDp() }
+                    val y = with(density) { (first.row * cellSize).toDp() }
+                    val cSize = with(density) { cellSize.toDp() }
+                    Box(modifier = Modifier.offset(x = x, y = y).size(cSize), contentAlignment = Alignment.Center) {
+                        ShapeGlyph(shape = shape, color = Color(0xFF0B1326).copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
+                    }
+                }
+            }
+
+            resolvedActivePath?.let { (cells, _) ->
+                val last = cells.lastOrNull()
+                val first = cells.firstOrNull()
+                val shape = level.dots.find { it.position == first }?.shape
+                if (last != null && shape != null) {
+                    val x = with(density) { (last.column * cellSize).toDp() }
+                    val y = with(density) { (last.row * cellSize).toDp() }
+                    val cSize = with(density) { cellSize.toDp() }
+                    Box(modifier = Modifier.offset(x = x, y = y).size(cSize), contentAlignment = Alignment.Center) {
+                        ShapeGlyph(shape = shape, color = Color(0xFF0B1326).copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
+                    }
+                }
+            }
+        }
+
         // 3. Dots
         level.dots.forEach { dot ->
             val isActive = activePath?.color == dot.color
@@ -129,6 +169,16 @@ fun GameBoard(
                     isActive = isActive,
                     dotSize = cellSizeDp * 0.6f
                 )
+                if (colorBlindMode) {
+                    val s = dot.shape
+                    if (s != null) {
+                        ShapeGlyph(
+                            shape = s,
+                            color = Color(0xFF0B1326).copy(alpha = 0.85f),
+                            modifier = Modifier.size(cellSizeDp * 0.25f)
+                        )
+                    }
+                }
             }
         }
     }
