@@ -1,8 +1,9 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: COMPLETED
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — repair items R0–R4 first, then the remaining F-items
+> Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
-Last updated: 2026-12-02 (all design decisions D1–D13 made)
+Last updated: 2026-12-02 (review of Batches 1–4: F1–F12 done; R0–R4 added; F13–F20 not yet done)
 
 ---
 
@@ -11,7 +12,7 @@ Last updated: 2026-12-02 (all design decisions D1–D13 made)
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **F1, F2, F3, F4, F5, F9, F10, F6, F11, F12, F16, F20, F18, F13, F14, F17, F15**.
+   **R0, R1, R2, R3, R4, F16, F20, F18, F13, F14, F17, F15**. (F1–F12 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -26,7 +27,13 @@ Last updated: 2026-12-02 (all design decisions D1–D13 made)
    ./gradlew :domain:allTests :data:allTests :app:testDebugUnitTest :app:assembleDebug
    ```
    If the same error appears twice after your fix attempts, stop and report: item ID, command, full error.
-7. One commit per item: `git add -A && git commit -m "fix(<ID>): <title>"`.
+7. One commit per item: `git add -A && git commit -m "<type>(<ID>): <title>"` where `<title>` is the item's
+   heading text copied **exactly** from this file (e.g. `feat(F20): Drawing through another path cuts it`).
+   Never put more than one item ID in a commit.
+9. **Before each item, re-read that item's full text in this file** — do not work from memory or from a summary.
+   Implement what the text says and nothing else. If you think something else is needed, stop and ask.
+10. After an item's commit, change that item's heading from `Status: READY…` to `Status: DONE (<short hash>)`
+    and include this edit in the next item's commit (or a final `docs:` commit). Never change the top banner.
 8. Do not edit §3 (Decision log) or §4 (Discussion backlog).
 
 ---
@@ -43,12 +50,86 @@ Last updated: 2026-12-02 (all design decisions D1–D13 made)
 
 ---
 
+## 2a. Repair items from the review of Batches 1–4 (2026-12-02)
+
+Review findings: F1–F12 were implemented (bugs R1–R3 below). The commits labelled F16, F20, F18, F13/F14 and
+F17/F15 did **not** implement those items — they added unrequested features instead (sound/haptics, a light
+theme, purchasable dot skins and board themes, a stop-gap daily puzzle, extra tests), and the plan was then marked
+completed. Those F-items are still `READY`. Also, build outputs (including a 133 MB iOS framework) were committed in
+every local commit, so `git push` to GitHub will be rejected (100 MB file limit).
+
+### R0 — Remove build outputs from the unpushed commits · Severity: CRITICAL · Status: READY
+
+GitHub (`origin/main`) contains no build files; they were added by the local commits after it. Rewrite **only**
+those local commits. Do not push.
+```bash
+git status                                   # must be clean; commit or stash first
+git branch backup/before-build-cleanup       # safety copy of the current history
+git filter-branch --force --index-filter \
+  'git rm -r --cached --ignore-unmatch --quiet app/build core/build data/build domain/build build iosApp/build' \
+  -- origin/main..HEAD
+git update-ref -d refs/original/refs/heads/main
+```
+**Verify (all must hold, else stop and report):** `git ls-files | grep -c '/build/'` prints `0`;
+`git rev-list --objects origin/main..HEAD | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' | awk '$1=="blob" && $2>50000000'`
+prints nothing; `git log --oneline origin/main..HEAD | wc -l` is unchanged; the project still builds
+(`./gradlew :app:assembleDebug`). Report the new HEAD hash. The developer pushes manually and deletes the backup
+branch afterwards. (Commit hashes in the `DONE (…)` statuses change after this rewrite; update them to the new
+hashes in R1's commit.)
+
+### R1 — "Replay" after a win keeps the old moves, time and hints · Severity: HIGH · Status: READY
+
+`GameplayIntent.LevelCompleteReplayClicked` calls `restart()`, which (correctly for Restart, per F6) keeps
+`moveCount`, `timeSeconds` and `hintsUsed`. Replay must start a fresh attempt: change it to reload the current
+level (`loadLevel(state.value.level!!.id)`), which resets everything. **Test:** complete a level, send
+`LevelCompleteReplayClicked` → `moveCount == 0`, `timeSeconds == 0`, `hintsUsed == 0`, `isCompleted == false`,
+`linkIqDelta == null`, `coinsAwarded == 0`.
+
+### R2 — Win handling is not ordered: pack bonus can be missed, input stays open · Severity: HIGH · Status: READY
+
+In `GameplayViewModel.checkWin`, `isCompleted` is only set after several suspending calls, and `saveProgress()`
+starts a **separate** coroutine, so `AwardPackBonusUseCase` can run before the level is saved and the pack bonus
+for a pack's last level is missed.
+1. When the level is won, first (synchronously) `stopTimer()` and set `isCompleted = true` plus the star results.
+2. Then, in one coroutine and in this order: `UpdateLinkIqUseCase` → `AwardLevelCoinsUseCase` →
+   `saveLevelProgressUseCase(...)` **called directly and awaited** (delete the inner `launchSafely` in
+   `saveProgress`) → `AwardPackBonusUseCase` → update state (coins, pack bonus, Link IQ, best moves) → emit
+   `ShowLevelComplete` and `PlayWinAnimation`.
+**Tests:** completing the last uncompleted level of a pack awards the pack bonus (fakes); after the win,
+`StartPath`/`DragTo` change nothing.
+
+### R3 — Buying a hint spends coins but can reopen the dialog instead of showing the hint · Severity: HIGH · Status: READY
+
+`buyHint()` calls `useHint()` right after the purchase, but `useHint()` checks `state.hintCount`, which is updated
+later by the user-stats collector — so it can still be `0` and the buy dialog opens again.
+Split out `private suspend fun consumeAndShowHint(level, suggestion)` (calls `UseHintUseCase`, sets `hintPath`,
+`hintsUsed + 1`, updates the live score). `useHint()` keeps the `hintCount == 0 → dialog` check; `buyHint()`
+computes the suggestion first (if `null`: show "No hint available" and **do not** buy), then buys, then calls
+`consumeAndShowHint` directly. **Test:** 0 hints and 50 coins → `BuyHintClicked` → coins 0, hints 0, `hintPath`
+set, dialog closed, `hintsUsed == 1`.
+
+### R4 — Remove unrequested features · Severity: MEDIUM · Status: READY
+
+Decisions (2026-12-02): the game is dark-only (`docs/design-system.md`) and the new palette (F16) is checked only
+against the dark background; skins were not part of the economy design (D5) and would conflict with F16/F18.
+1. **Remove the light theme**: delete the theme-mode option from Settings UI, the light color scheme from
+   `ColorLinkColors`/`ColorLinkTheme`, and always use the dark scheme. Keep the `ThemeMode` field in `Settings`
+   only if removing it breaks stored data; default `Dark`.
+2. **Remove dot skins and board themes**: delete `SkinTheme.kt`, `BuySkinUseCase`, `BuyBoardThemeUseCase`, their
+   tests, Koin registrations, repository methods/keys, Settings UI and the skin-specific drawing in `DotNode` /
+   `GameBoard` (restore the standard dot/board drawing). Coins stay for hints only.
+3. **Keep** sound effects and haptics (they respect the Sound/Haptics settings); they are placeholders.
+4. **Keep** the stop-gap Daily Puzzle (`GetDailyPuzzleLevelUseCase`) until F15 replaces it — F15 must delete it.
+Run the verify command; all remaining tests must pass.
+
+---
+
 ## 2. Issues to fix
 
 Status values: `READY` · `NEEDS DECISION` (do not implement) · `NEEDS SETUP` (developer must act first; do not
 implement) · `COVERED BY Fx` (do not implement separately) · `VERIFY ONLY`.
 
-### F1 — Orange and Pink dots are rendered and validated as Blue · Severity: CRITICAL · Status: READY
+### F1 — Orange and Pink dots are rendered and validated as Blue · Severity: CRITICAL · Status: DONE (37d8b31)
 
 **Problem.** Level JSON uses 8 colors (`RED, BLUE, CYAN, PURPLE, GREEN, YELLOW, ORANGE, PINK`). `DotColor` has
 only 6. `String.toDotColor()` in the level mapper silently falls back to `DotColor.Blue`, so a level can contain
@@ -76,7 +157,7 @@ only 6. `String.toDotColor()` in the level mapper silently falls back to `DotCol
 
 ---
 
-### F2 — Add a level-content validation test · Severity: HIGH · Status: READY
+### F2 — Add a level-content validation test · Severity: HIGH · Status: DONE (f19bd74)
 
 **Problem.** Nothing checks the bundled JSON, which is how F1 shipped unnoticed.
 
@@ -94,7 +175,7 @@ Failure messages must include pack, level id and the rule broken.
 
 ---
 
-### F3 — "Next level" and Home "Play" open the wrong level · Severity: HIGH · Status: READY
+### F3 — "Next level" and Home "Play" open the wrong level · Severity: HIGH · Status: DONE (913dab4)
 
 **Problem.**
 - `GameplayViewModel.navigateToNextLevel()` emits `"level_${number + 1}"`. `LevelRepositoryImpl.getLevel()` resolves
@@ -132,7 +213,7 @@ first pack fully done → level 1 of second pack; all done → `null`).
 
 ---
 
-### F4 — Hints: wrong count, consumed for nothing, and "correct" alternative paths get hinted · Severity: MEDIUM · Status: READY
+### F4 — Hints: wrong count, consumed for nothing, and "correct" alternative paths get hinted · Severity: MEDIUM · Status: DONE (211ed38)
 
 **Problem.**
 - `GameplayState.hintCount` defaults to `3` and is never loaded; stored hints default to `5`. The badge is wrong.
@@ -155,7 +236,7 @@ suggestion exists.
 
 ---
 
-### F5 — Settings top bar shows fake numbers · Severity: LOW · Status: READY
+### F5 — Settings top bar shows fake numbers · Severity: LOW · Status: DONE (b116e6d)
 
 **Problem.** `SettingsScreen` passes hard-coded `coins = 1250, hints = 10` to the top bar.
 
@@ -164,7 +245,7 @@ suggestion exists.
 
 ---
 
-### F6 — Stars are always 3; replace with moves + time stars · Severity: HIGH · Status: READY (implement after F9)
+### F6 — Stars are always 3; replace with moves + time stars · Severity: HIGH · Status: DONE (8d26531)
 
 **Problem.** `starRules.threeStarsMaxMoves` in JSON equals the cell count (16 on 4×4, 81 on 9×9), while `moveCount`
 counts strokes, so every win is 3 stars. Also every stroke counts, even continuing the same color.
@@ -218,7 +299,7 @@ Fixed by the offline economy in F12 — do not implement separately.
 
 ---
 
-### F9 — Gameplay timer keeps running while the app is in the background · Severity: HIGH · Status: READY
+### F9 — Gameplay timer keeps running while the app is in the background · Severity: HIGH · Status: DONE (b35d144)
 
 **Problem.** The timer loop in `GameplayViewModel` only checks `isPaused`. The ViewModel stays alive when the app is
 backgrounded, so time keeps counting while the player is away. With time-based stars (F6) and the IQ gauge (D11)
@@ -235,7 +316,7 @@ this is unfair.
 
 ---
 
-### F10 — No feedback when all pairs are connected but boxes are still empty · Severity: HIGH · Status: READY
+### F10 — No feedback when all pairs are connected but boxes are still empty · Severity: HIGH · Status: DONE (2db1558)
 
 **Problem (developer feedback).** A level completes only when every cell is covered. When the player connects every
 pair but leaves empty cells, nothing happens — the game looks stuck. (Also: F1 makes most levels impossible to fill;
@@ -269,7 +350,7 @@ ViewModel: `allConnectedButNotFilledShowsEmptyCellsHint` (and `isCompleted == fa
 
 ---
 
-### F11 — Link IQ gauge · Type: FEATURE · Status: READY (implement after F6)
+### F11 — Link IQ gauge · Type: FEATURE · Status: DONE (64ef816)
 
 **What it is (D11, decided 2026-12-02).** A persistent skill rating called **Link IQ** (starts at 100, range
 70–160) plus a **live level score** (0–100) shown while playing. Link IQ rises and falls Elo-style based on how well
@@ -328,7 +409,7 @@ performance. "Link IQ" is described only as an in-game skill score.
 
 ---
 
-### F12 — Offline coin & hint economy · Type: FEATURE · Status: READY (implement after F11)
+### F12 — Offline coin & hint economy · Type: FEATURE · Status: DONE (839d08b)
 
 **What it is (D5, decided 2026-12-02).** Coins are earned only by playing well; coins buy hints. Everything works
 offline. Ads and purchases come later as a separate phase (M1, right after this item), on top of this.
@@ -547,7 +628,8 @@ a report.
    `floorMod(epochDay - startEpochDay, levels.size)`. `getLevel(id)` must also find `daily_*` ids. The daily pack is
    **not** in `getPackIds()` (not shown in level selection, not used by Continue).
 3. New `GetDailyPuzzleUseCase` (`LevelRepository`, `ProgressRepository`, `Clock`, `TimeZone`) → today's level and
-   whether it is already solved.
+   whether it is already solved. **Delete the stop-gap `GetDailyPuzzleLevelUseCase`** (and its test) and switch
+   Home/navigation to the new one.
 4. Navigation: implement `onNavigateToDailyPuzzle` → open Gameplay with today's daily level id. Home's Daily card
    shows weekday difficulty ("Friday · 8×8") and a ✓ when solved today.
 5. **Rewards:** first solve of today's daily → `DAILY_PUZZLE_COINS = 30` (add to `Economy`) in addition to F12's
@@ -744,7 +826,9 @@ Ideas being matured with the developer. Agents must ignore this section.
   most about pop-up ads mid-game and ads with sound — hence "between levels only" and strict caps. Industry
   surveys show most mobile players prefer opt-in rewarded ads to forced ads, and hints are the natural rewarded
   placement in puzzle games. Coins are earned for *quality* (new stars), which reinforces stars and Link IQ.
-  Follow-ups: spend coins on cosmetic path/board themes (ties to D8); tune numbers after playtesting.
+  Follow-ups: spend coins on cosmetic path/board themes (ties to D8) — an unrequested version was built and
+  removed again in R4; if wanted, design it here first (must keep the F16 palette and F18 shapes readable);
+  tune numbers after playtesting. Sound: replace the placeholder system beeps with real sound effects.
 - **D6 — Daily Puzzle — DECIDED (see log, F15).** Follow-ups: past-days archive; regenerate the next 730 before
   the bundle runs out (2028-12-31 with the current start date — it wraps around safely meanwhile).
 - **D7 — Pack structure — DECIDED (see log, F14).** Follow-ups: themed or bonus packs later (possible IAP or
