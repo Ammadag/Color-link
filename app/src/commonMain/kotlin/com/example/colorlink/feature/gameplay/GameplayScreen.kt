@@ -98,6 +98,21 @@ fun GameplayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
+                if (state.emptyCellsHint.isNotEmpty()) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = ColorLinkTheme.spacing.stackSm)
+                    ) {
+                        Text(
+                            text = "Almost there! Cover all the boxes to finish.",
+                            style = ColorLinkTheme.typography.labelLg,
+                            color = ColorLinkTheme.colors.tertiary,
+                            modifier = Modifier.padding(vertical = ColorLinkTheme.spacing.unit)
+                        )
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -110,6 +125,7 @@ fun GameplayScreen(
                             paths = state.paths,
                             activePath = state.activePath,
                             hintPath = state.hintPath,
+                            emptyCellsHint = state.emptyCellsHint,
                             onStartDrag = { onIntent(GameplayIntent.StartPath(it)) },
                             onDragTo = { onIntent(GameplayIntent.DragTo(it)) },
                             onEndDrag = { onIntent(GameplayIntent.EndPath) }

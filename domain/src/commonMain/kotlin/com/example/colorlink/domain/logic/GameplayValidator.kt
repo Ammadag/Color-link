@@ -62,8 +62,6 @@ object GameplayValidator {
         }
 
         // Check if occupied by other path (and not a dot)
-        // Rule: We can overwrite other incomplete paths to make the game feel fluid
-        // For now, let's keep it simple: if it's occupied by a DIFFERENT color path, it's invalid
         val otherPath = existingPaths.find { it.color != activePath.color && it.cells.contains(targetCell) }
         if (otherPath != null) {
             return MoveResult.Invalid(InvalidMoveReason.OccupiedByOtherPath)
@@ -73,26 +71,38 @@ object GameplayValidator {
         return MoveResult.Valid(activePath.copy(cells = activePath.cells + targetCell))
     }
 
+    fun allPairsConnected(level: Level, paths: List<ColorPath>): Boolean {
+        val requiredColors = level.dots.map { it.color }.distinct()
+        return requiredColors.all { color ->
+            paths.any { it.color == color && it.isCompleted }
+        }
+    }
+
+    fun emptyCells(level: Level, paths: List<ColorPath>): Set<BoardPosition> {
+        val occupiedCells = paths.flatMap { it.cells }.toSet()
+        val result = mutableSetOf<BoardPosition>()
+        for (r in 0 until level.rows) {
+            for (c in 0 until level.columns) {
+                val pos = BoardPosition(r, c)
+                if (pos !in level.blockedCells && pos !in occupiedCells) {
+                    result.add(pos)
+                }
+            }
+        }
+        return result
+    }
+
     fun checkWinCondition(
         level: Level,
         paths: List<ColorPath>
     ): Boolean {
-        // 1. All pairs connected
-        val requiredColors = level.dots.map { it.color }.distinct()
-        val allConnected = requiredColors.all { color ->
-            paths.any { it.color == color && it.isCompleted }
-        }
-        if (!allConnected) return false
+        if (!allPairsConnected(level, paths)) return false
 
-        // 2. Every playable cell occupied
         val totalCells = level.rows * level.columns
         val blockedCount = level.blockedCells.size
         val playableCellsCount = totalCells - blockedCount
 
-        val occupiedCells = mutableSetOf<BoardPosition>()
-        paths.forEach { path ->
-            occupiedCells.addAll(path.cells)
-        }
+        val occupiedCells = paths.flatMap { it.cells }.toSet()
 
         return occupiedCells.size == playableCellsCount
     }

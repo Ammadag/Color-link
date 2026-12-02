@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -39,7 +40,8 @@ fun GameBoard(
     onDragTo: (BoardPosition) -> Unit,
     onEndDrag: () -> Unit,
     modifier: Modifier = Modifier,
-    hintPath: ColorPath? = null
+    hintPath: ColorPath? = null,
+    emptyCellsHint: Set<BoardPosition> = emptySet()
 ) {
     val colors = ColorLinkTheme.colors
     val density = LocalDensity.current
@@ -64,9 +66,23 @@ fun GameBoard(
         val boardSizePx = constraints.maxWidth.toFloat()
         val cellSize = boardSizePx / level.columns
 
-        // 1. Grid Background
+        // 1. Grid Background & Empty Cells Highlight
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawGrid(level.rows, level.columns, cellSize)
+            emptyCellsHint.forEach { pos ->
+                val topLeft = Offset(pos.column * cellSize, pos.row * cellSize)
+                drawRect(
+                    color = colors.tertiary.copy(alpha = 0.15f),
+                    topLeft = topLeft,
+                    size = Size(cellSize, cellSize)
+                )
+                drawRect(
+                    color = colors.tertiary.copy(alpha = 0.5f),
+                    topLeft = topLeft,
+                    size = Size(cellSize, cellSize),
+                    style = Stroke(width = 2.dp.toPx())
+                )
+            }
         }
 
         // 2. Paths

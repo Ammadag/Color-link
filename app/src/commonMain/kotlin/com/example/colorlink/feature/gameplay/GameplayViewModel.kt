@@ -1,6 +1,7 @@
 package com.example.colorlink.feature.gameplay
 
 import com.example.colorlink.core.mvi.StateViewModel
+import com.example.colorlink.domain.logic.GameplayValidator
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.MoveResult
@@ -90,6 +91,7 @@ class GameplayViewModel(
                         paths = emptyList(),
                         activePath = null,
                         hintPath = null,
+                        emptyCellsHint = emptySet(),
                         moveCount = 0,
                         timeSeconds = 0,
                         bestMoves = progress?.bestMoves,
@@ -144,6 +146,7 @@ class GameplayViewModel(
                     paths = newPaths,
                     activePath = activePath,
                     hintPath = if (hintPath?.color == activePath.color) null else hintPath,
+                    emptyCellsHint = emptySet(),
                     invalidMoveMessage = null
                 )
             }
@@ -217,13 +220,19 @@ class GameplayViewModel(
             updateState {
                 copy(
                     isCompleted = true,
-                    stars = stars
+                    stars = stars,
+                    emptyCellsHint = emptySet()
                 )
             }
             stopTimer()
             saveProgress(stars)
             emitEvent(GameplayEvent.ShowLevelComplete)
             emitEvent(GameplayEvent.PlayWinAnimation)
+        } else if (GameplayValidator.allPairsConnected(level, paths)) {
+            val empty = GameplayValidator.emptyCells(level, paths)
+            updateState { copy(emptyCellsHint = empty) }
+        } else {
+            updateState { copy(emptyCellsHint = emptySet()) }
         }
     }
 
@@ -251,6 +260,7 @@ class GameplayViewModel(
                 copy(
                     paths = previousPaths,
                     activePath = null,
+                    emptyCellsHint = emptySet(),
                     moveCount = maxOf(0, moveCount - 1)
                 )
             }
@@ -263,6 +273,7 @@ class GameplayViewModel(
                 paths = emptyList(),
                 activePath = null,
                 hintPath = null,
+                emptyCellsHint = emptySet(),
                 moveCount = 0,
                 timeSeconds = 0,
                 isCompleted = false

@@ -188,4 +188,41 @@ class GameplayValidatorTest {
 
         assertTrue(GameplayValidator.checkWinCondition(level, listOf(fullRedPath, fullBluePath)))
     }
+
+    @Test
+    fun emptyCellsReturnsUncoveredCells() {
+        val level = Level(
+            id = "small", number = 1, rows = 2, columns = 2,
+            dots = listOf(
+                Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+                Dot("r2", DotColor.Red, BoardPosition(0, 1)),
+                Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+                Dot("b2", DotColor.Blue, BoardPosition(1, 1))
+            )
+        )
+        val redPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
+        val empty = GameplayValidator.emptyCells(level, listOf(redPath))
+
+        assertEquals(setOf(BoardPosition(1, 0), BoardPosition(1, 1)), empty)
+    }
+
+    @Test
+    fun allPairsConnectedTrueOnlyWhenEveryColorCompleted() {
+        val level = Level(
+            id = "small", number = 1, rows = 2, columns = 2,
+            dots = listOf(
+                Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+                Dot("r2", DotColor.Red, BoardPosition(0, 1)),
+                Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+                Dot("b2", DotColor.Blue, BoardPosition(1, 1))
+            )
+        )
+        val redPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
+        val blueIncomplete = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0)), isCompleted = false)
+
+        assertFalse(GameplayValidator.allPairsConnected(level, listOf(redPath, blueIncomplete)))
+
+        val blueComplete = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0), BoardPosition(1, 1)), isCompleted = true)
+        assertTrue(GameplayValidator.allPairsConnected(level, listOf(redPath, blueComplete)))
+    }
 }

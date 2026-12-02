@@ -19,7 +19,8 @@ data class GameplayState(
     val stars: Int = 0,
     val bestMoves: Int? = null,
     val errorMessage: String? = null,
-    val invalidMoveMessage: String? = null
+    val invalidMoveMessage: String? = null,
+    val emptyCellsHint: Set<BoardPosition> = emptySet()
 )
 
 sealed interface GameplayIntent {
