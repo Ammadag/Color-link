@@ -578,7 +578,7 @@ audience (recommended 13+, so the app is not in the Families program and its str
 
 ---
 
-### F13 — Level generator tool (unique-solution levels) · Type: FEATURE · Status: READY (implement after F16)
+### F13 — Level generator tool (unique-solution levels) · Type: FEATURE · Status: DONE — replaced by tools/levelgen/levelgen.py (Python + SAT)
 
 **Why (D1, decided 2026-12-02).** Current levels are mostly stripes, and most have several solutions, which breaks
 hints and makes Link IQ unfair. Generated levels with **exactly one solution** fix this and give endless content.

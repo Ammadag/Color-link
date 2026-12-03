@@ -37,6 +37,7 @@ Use these modules only:
 :domain
 :data
 ```
+tools/levelgen/levelgen.py is an offline Python developer tool (needs python-sat); it is not part of the app build.
 The goal is to keep the app clean and scalable without over-engineering the first version.
 ---
 Module responsibilities
