@@ -68,6 +68,21 @@ class GameplayViewModelTest {
         )
     )
 
+    private val level3x3 = Level(
+        id = "l3",
+        number = 3,
+        rows = 3,
+        columns = 3,
+        dots = listOf(
+            Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+            Dot("r2", DotColor.Red, BoardPosition(0, 2)),
+            Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+            Dot("b2", DotColor.Blue, BoardPosition(1, 2)),
+            Dot("g1", DotColor.Green, BoardPosition(2, 0)),
+            Dot("g2", DotColor.Green, BoardPosition(2, 2))
+        )
+    )
+
     private val levelRepository = FakeLevelRepository(mapOf("l1" to tinyLevel))
     private val progressRepository = FakeProgressRepository()
     private val userStatsRepository = FakeUserStatsRepository()
@@ -294,6 +309,79 @@ class GameplayViewModelTest {
         fakeSettingsRepo.updateSettings(com.example.colorlink.domain.model.Settings(colorBlindMode = true))
 
         assertTrue(viewModel.state.value.colorBlindMode)
+    }
+
+    @Test
+    fun redrawingAColorRemovesItsOldPath() = vmTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+        // Complete red
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        assertEquals(1, viewModel.state.value.paths.count { it.color == DotColor.Red })
+
+        // StartPath on red's first dot
+        viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+
+        assertEquals(0, viewModel.state.value.paths.count { it.color == DotColor.Red })
+        assertNotNull(viewModel.state.value.activePath)
+        assertEquals(DotColor.Red, viewModel.state.value.activePath?.color)
+
+        // DragTo red's other dot
+        viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+        assertEquals(1, viewModel.state.value.paths.count { it.color == DotColor.Red })
+        assertTrue(viewModel.state.value.paths.first { it.color == DotColor.Red }.isCompleted)
+    }
+
+    @Test
+    fun resumingAnIncompletePathKeepsOnePath() = vmTest {
+        val repo3 = FakeLevelRepository(mapOf("l3" to level3x3))
+        val vm3 = GameplayViewModel(
+            levelRepository = repo3,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            buyHintUseCase = buyHintUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase
+        )
+
+        try {
+            vm3.handleIntent(GameplayIntent.LoadLevel("l3"))
+
+            // StartPath (0,0), DragTo (0,1), EndPath (incomplete)
+            vm3.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+            vm3.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+            vm3.handleIntent(GameplayIntent.EndPath)
+
+            assertEquals(1, vm3.state.value.paths.count { it.color == DotColor.Red })
+            assertFalse(vm3.state.value.paths.first { it.color == DotColor.Red }.isCompleted)
+
+            // StartPath (0,1) (resume), DragTo (0,2)
+            vm3.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 1)))
+            vm3.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 2)))
+
+            assertEquals(1, vm3.state.value.paths.count { it.color == DotColor.Red })
+            assertTrue(vm3.state.value.paths.first { it.color == DotColor.Red }.isCompleted)
+        } finally {
+            vm3.viewModelScope.cancel()
+        }
     }
 
     @Test

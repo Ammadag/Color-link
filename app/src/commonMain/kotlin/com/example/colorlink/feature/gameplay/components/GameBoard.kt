@@ -121,7 +121,7 @@ fun GameBoard(
                     val y = with(density) { (first.row * cellSize).toDp() }
                     val cSize = with(density) { cellSize.toDp() }
                     Box(modifier = Modifier.offset(x = x, y = y).size(cSize), contentAlignment = Alignment.Center) {
-                        ShapeGlyph(shape = shape, color = Color(0xFF0B1326).copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
+                        ShapeGlyph(shape = shape, color = colors.background.copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
                     }
                 }
             }
@@ -135,7 +135,7 @@ fun GameBoard(
                     val y = with(density) { (last.row * cellSize).toDp() }
                     val cSize = with(density) { cellSize.toDp() }
                     Box(modifier = Modifier.offset(x = x, y = y).size(cSize), contentAlignment = Alignment.Center) {
-                        ShapeGlyph(shape = shape, color = Color(0xFF0B1326).copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
+                        ShapeGlyph(shape = shape, color = colors.background.copy(alpha = 0.85f), modifier = Modifier.size(cSize * 0.25f))
                     }
                 }
             }
@@ -165,7 +165,7 @@ fun GameBoard(
                     if (s != null) {
                         ShapeGlyph(
                             shape = s,
-                            color = Color(0xFF0B1326).copy(alpha = 0.85f),
+                            color = colors.background.copy(alpha = 0.85f),
                             modifier = Modifier.size(cellSizeDp * 0.25f)
                         )
                     }

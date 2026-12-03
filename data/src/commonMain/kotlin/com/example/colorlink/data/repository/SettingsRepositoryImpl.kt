@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.colorlink.data.accessibility.isDifferentiateWithoutColorEnabled
 import com.example.colorlink.domain.model.Settings
 import com.example.colorlink.domain.model.ThemeMode
 import com.example.colorlink.domain.repository.SettingsRepository
@@ -33,7 +34,7 @@ class SettingsRepositoryImpl(
             hapticsEnabled = preferences[Keys.hapticsEnabled] ?: true,
             notificationsEnabled = preferences[Keys.notificationsEnabled] ?: true,
             language = preferences[Keys.language] ?: "English",
-            colorBlindMode = preferences[Keys.colorBlindMode] ?: false,
+            colorBlindMode = preferences[Keys.colorBlindMode] ?: isDifferentiateWithoutColorEnabled(),
             themeMode = ThemeMode.valueOf(preferences[Keys.themeMode] ?: ThemeMode.Dark.name),
             isOnboardingCompleted = preferences[Keys.onboardingCompleted] ?: false
         )
