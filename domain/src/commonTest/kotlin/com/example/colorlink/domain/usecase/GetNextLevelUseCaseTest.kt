@@ -1,6 +1,7 @@
 package com.example.colorlink.domain.usecase
 
 import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.model.LevelPack
 import com.example.colorlink.domain.repository.LevelRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -20,6 +21,10 @@ class FakeLevelRepositoryForNav(
     }
 
     override suspend fun getPackIds(): List<String> = packs.keys.toList()
+
+    override suspend fun getPacks(): List<LevelPack> {
+        return getPackIds().map { LevelPack(it, it) }
+    }
 }
 
 class GetNextLevelUseCaseTest {

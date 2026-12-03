@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.colorlink.core.ui.components.ColorLinkScaffold
 import com.example.colorlink.core.ui.components.ColorLinkStatBadge
 import com.example.colorlink.core.ui.components.ColorLinkTopAppBar
+import com.example.colorlink.core.ui.components.GlassCard
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.sdp
 import com.example.colorlink.core.ui.theme.ssp
@@ -118,22 +120,18 @@ fun LevelSelectionScreen(
 
             Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
 
-            val packs = listOf(
-                "Beginner" to "classic",
-                "Easy" to "easy",
-                "Medium" to "medium",
-                "Hard" to "hard"
-            )
+            val currentPack = state.packs.find { it.id == state.selectedPackId }
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(10.sdp()),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(packs) { (name, id) ->
+                items(state.packs) { pack ->
                     PackTab(
-                        label = name,
-                        isSelected = state.selectedPackId == id,
-                        onClick = { onIntent(LevelSelectionIntent.PackSelected(id)) }
+                        label = pack.title,
+                        isUnlocked = pack.isUnlocked,
+                        isSelected = state.selectedPackId == pack.id,
+                        onClick = { onIntent(LevelSelectionIntent.PackSelected(pack.id)) }
                     )
                 }
             }
@@ -146,6 +144,39 @@ fun LevelSelectionScreen(
                         modifier = Modifier.align(Alignment.Center),
                         color = ColorLinkTheme.colors.primary
                     )
+                } else if (currentPack?.isUnlocked == false) {
+                    val prevPackTitle = state.packs.find { it.id == currentPack.unlockAfter }?.title ?: "previous pack"
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = ColorLinkTheme.spacing.stackLg),
+                        shape = ColorLinkTheme.shapes.large
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(ColorLinkTheme.spacing.containerPadding),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = ColorLinkTheme.colors.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = ColorLinkTheme.spacing.stackMd)
+                            )
+                            Text(
+                                text = "Pack Locked",
+                                style = ColorLinkTheme.typography.headlineMd,
+                                color = ColorLinkTheme.colors.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackSm))
+                            Text(
+                                text = "Complete 15 levels in $prevPackTitle to unlock",
+                                style = ColorLinkTheme.typography.bodyMd,
+                                color = ColorLinkTheme.colors.onSurfaceVariant
+                            )
+                        }
+                    }
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
@@ -170,6 +201,7 @@ fun LevelSelectionScreen(
 @Composable
 private fun PackTab(
     label: String,
+    isUnlocked: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -181,10 +213,20 @@ private fun PackTab(
             .padding(horizontal = 20.sdp(), vertical = 10.sdp()),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = ColorLinkTheme.typography.labelLg,
-            color = if (isSelected) ColorLinkTheme.colors.onPrimary else Color.White.copy(alpha = 0.6f)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!isUnlocked) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = if (isSelected) ColorLinkTheme.colors.onPrimary else Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(end = 4.sdp())
+                )
+            }
+            Text(
+                text = label,
+                style = ColorLinkTheme.typography.labelLg,
+                color = if (isSelected) ColorLinkTheme.colors.onPrimary else Color.White.copy(alpha = 0.6f)
+            )
+        }
     }
 }

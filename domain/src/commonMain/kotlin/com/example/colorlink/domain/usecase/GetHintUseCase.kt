@@ -5,16 +5,25 @@ import com.example.colorlink.domain.model.Level
 
 class GetHintUseCase {
     operator fun invoke(level: Level, currentPaths: List<ColorPath>): ColorPath? {
-        val completedColors = currentPaths.filter { it.isCompleted }.map { it.color }.toSet()
+        val completedUserPaths = currentPaths.filter { it.isCompleted }
 
-        // 1. First color the player has not completed
+        // 1. A completed player path that differs from the solution is definitely wrong -> hint that color first.
+        val wrongCompletedSolution = level.solutions.find { solPath ->
+            val userPath = completedUserPaths.find { it.color == solPath.color }
+            userPath != null && userPath.cells != solPath.cells
+        }
+        if (wrongCompletedSolution != null) {
+            return wrongCompletedSolution
+        }
+
+        // 2. Otherwise the first uncompleted color.
+        val completedColors = completedUserPaths.map { it.color }.toSet()
         val uncompletedSolution = level.solutions.find { it.color !in completedColors }
         if (uncompletedSolution != null) {
             return uncompletedSolution
         }
 
-        // 2. Only if every color is completed (board still not full)
-        // return the first solution path whose cells differ from the player's
+        // 3. If all colors are completed but board is still not full, return first differing path
         return level.solutions.find { solPath ->
             val userPath = currentPaths.find { it.color == solPath.color }
             userPath?.cells != solPath.cells

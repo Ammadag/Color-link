@@ -7,6 +7,8 @@ data class LevelPackDto(
     val packId: String,
     val title: String? = null,
     val description: String? = null,
+    val unlockAfter: String? = null,
+    val schemaVersion: Int? = null,
     val levels: List<LevelDto>
 )
 
@@ -14,11 +16,12 @@ data class LevelPackDto(
 data class LevelDto(
     val id: String,
     val number: Int,
-    val difficulty: String,
+    val difficulty: String? = null,
     val gridSize: GridSizeDto,
     val pairs: List<DotPairDto>,
     val starRules: StarRulesDto? = null,
     val parSeconds: Int? = null,
+    val difficultyRating: Int? = null,
     val solution: List<SolutionPathDto>? = null
 )
 

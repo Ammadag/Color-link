@@ -40,6 +40,11 @@ class LevelContentTest {
             assertEquals("Level numbers in pack $packId must be 1..${packDto.levels.size}", expectedNumbers, numbers)
 
             for (levelDto in packDto.levels) {
+                assertTrue(
+                    "Pack $packId level ${levelDto.id} missing difficultyRating",
+                    levelDto.difficultyRating != null && levelDto.difficultyRating!! > 0
+                )
+
                 val level = try {
                     levelDto.toDomain()
                 } catch (e: Exception) {

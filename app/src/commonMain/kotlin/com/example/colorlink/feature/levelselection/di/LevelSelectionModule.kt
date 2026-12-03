@@ -5,5 +5,5 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val levelSelectionModule = module {
-    viewModel { LevelSelectionViewModel(get(), get()) }
+    viewModel { LevelSelectionViewModel(get(), get(), get()) }
 }

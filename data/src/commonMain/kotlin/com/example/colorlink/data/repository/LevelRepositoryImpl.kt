@@ -4,7 +4,9 @@ import com.example.colorlink.data.assets.LevelAssetReader
 import com.example.colorlink.data.mapper.toDomain
 import com.example.colorlink.data.model.LevelPackDto
 import com.example.colorlink.domain.model.Level
+import com.example.colorlink.domain.model.LevelPack
 import com.example.colorlink.domain.repository.LevelRepository
+import com.example.colorlink.domain.repository.ProgressRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -15,13 +17,42 @@ import kotlinx.serialization.json.Json
 
 class LevelRepositoryImpl(
     private val assetReader: LevelAssetReader,
-    private val json: Json
+    private val json: Json,
+    private val progressRepository: ProgressRepository
 ) : LevelRepository {
 
     private val cache = mutableMapOf<String, List<Level>>()
+    private val dtoListCache = mutableMapOf<String, LevelPackDto>()
     private val mutex = Mutex()
 
     override suspend fun getPackIds(): List<String> = PACK_IDS
+
+    override suspend fun getPacks(): List<LevelPack> {
+        val allProgress = progressRepository.getAllProgress().associateBy { it.levelId }
+        val packs = mutableListOf<LevelPack>()
+        for (packId in PACK_IDS) {
+            val dto = loadPackDto(packId) ?: continue
+            val unlockAfter = dto.unlockAfter
+            val isUnlocked = if (unlockAfter == null) {
+                true
+            } else {
+                val prevLevels = getLevelsByPack(unlockAfter)
+                val completedCount = prevLevels.count { level ->
+                    allProgress[level.id]?.isCompleted == true
+                }
+                completedCount >= PACK_UNLOCK_THRESHOLD
+            }
+            packs.add(
+                LevelPack(
+                    id = dto.packId,
+                    title = dto.title ?: dto.packId.replaceFirstChar { it.uppercase() },
+                    unlockAfter = unlockAfter,
+                    isUnlocked = isUnlocked
+                )
+            )
+        }
+        return packs
+    }
 
     override suspend fun getLevel(levelId: String): Level {
         val levels = PACK_IDS.flatMap { getLevelsByPack(it) }
@@ -51,9 +82,21 @@ class LevelRepositoryImpl(
         loaded
     }
 
+    private suspend fun loadPackDto(packId: String): LevelPackDto? = withContext(Dispatchers.IO) {
+        dtoListCache[packId]?.let { return@withContext it }
+        try {
+            val dto = json.decodeFromString<LevelPackDto>(assetReader.readPack(packId))
+            dtoListCache[packId] = dto
+            dto
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     private suspend fun loadPack(packId: String): List<Level> = withContext(Dispatchers.IO) {
         try {
-            json.decodeFromString<LevelPackDto>(assetReader.readPack(packId)).levels.map { it.toDomain(packId) }
+            val dto = loadPackDto(packId)
+            dto?.levels?.map { it.toDomain(packId) } ?: emptyList()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -62,6 +105,7 @@ class LevelRepositoryImpl(
     }
 
     private companion object {
-        val PACK_IDS = listOf("classic", "easy", "medium", "hard")
+        val PACK_IDS = listOf("warmup", "easy", "medium", "hard", "expert", "master")
+        const val PACK_UNLOCK_THRESHOLD = 15
     }
 }

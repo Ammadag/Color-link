@@ -1,16 +1,18 @@
 package com.example.colorlink.feature.levelselection
 
 import androidx.compose.runtime.Immutable
+import com.example.colorlink.domain.model.LevelPack
 import com.example.colorlink.domain.model.LevelWithProgress
 import com.example.colorlink.ui.navigation.MainTab
 
 @Immutable
 data class LevelSelectionState(
     val isLoading: Boolean = false,
+    val packs: List<LevelPack> = emptyList(),
     val levels: List<LevelWithProgress> = emptyList(),
     val coins: Int = 0,
     val hints: Int = 0,
-    val selectedPackId: String = "classic",
+    val selectedPackId: String = "warmup",
     val completedCount: Int = 0,
     val totalCount: Int = 0,
     val errorMessage: String? = null

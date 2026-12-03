@@ -24,8 +24,8 @@ val dataModule = module {
         }
     }
     single<LevelAssetReader> { ComposeResourcesLevelAssetReader() }
-    single<LevelRepository> { LevelRepositoryImpl(get(), get()) }
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get()) }
+    single<LevelRepository> { LevelRepositoryImpl(get(), get(), get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     single<UserStatsRepository> { UserStatsRepositoryImpl(get()) }
 }

@@ -39,7 +39,7 @@ class GetHintUseCaseTest {
     private val useCase = GetHintUseCase()
 
     @Test
-    fun prefersUncompletedColor() {
+    fun prefersUncompletedColorWhenNoWrongCompletedPaths() {
         val userRedPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
         val currentPaths = listOf(userRedPath)
 
@@ -50,15 +50,16 @@ class GetHintUseCaseTest {
     }
 
     @Test
-    fun ignoresCompletedPathDifferingFromSolutionWhileUncompletedColorsExist() {
-        // Red is completed differently from solution
+    fun hintsWrongCompletedPathFirst() {
+        // Red is completed differently from unique solution -> wrong
         val altRedPath = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(1, 0), BoardPosition(0, 1)), isCompleted = true)
         val currentPaths = listOf(altRedPath)
 
         val hint = useCase(level, currentPaths)
 
-        // Should hint Blue first, because Blue is uncompleted
-        assertEquals(DotColor.Blue, hint?.color)
+        // Should hint Red first because it's wrong
+        assertEquals(DotColor.Red, hint?.color)
+        assertEquals(redSolution, hint)
     }
 
     @Test

@@ -22,7 +22,11 @@ class FakeLevelRepository(
         return levels.values.toList()
     }
 
-    override suspend fun getPackIds(): List<String> = listOf("classic", "easy", "medium", "hard")
+    override suspend fun getPackIds(): List<String> = listOf("warmup", "easy", "medium", "hard", "expert", "master")
+
+    override suspend fun getPacks(): List<com.example.colorlink.domain.model.LevelPack> {
+        return getPackIds().map { com.example.colorlink.domain.model.LevelPack(it, it.replaceFirstChar { c -> c.uppercase() }) }
+    }
 }
 
 class FakeProgressRepository : ProgressRepository {
