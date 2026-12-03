@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R5, R6, then F13, F14, F17, F15
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R7, then F13, F14, F17, F15
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R5, R6, F13, F14, F17, F15**. (F1–F12, F16, F18, F20 and R0–R4 are `DONE`.)
+   **R7, F13, F14, F17, F15**. (F1–F12, F16, F18, F20 and R0–R6 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -112,6 +112,24 @@ composables").
 4. **iOS default (F18 step 5):** in `iosMain`, on first launch only (no stored value yet), if
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
+
+### R7 — Leftovers from R5 and R6 (review 3, 2026-12-03) · Severity: MEDIUM · Status: READY
+
+Review of `de0205b` (R5) and `ffbcc1f` (R6): the code changes are correct and all tests pass, but two required
+parts were not done.
+1. **R5 ViewModel tests (missing).** In `GameplayViewModelTest` (use `vmTest`; never `advanceUntilIdle()`):
+   - `redrawingAColorRemovesItsOldPath`: on the 2×2 test level, complete red; `StartPath` on red's first dot →
+     `paths` contains no red path and `activePath` is red; `DragTo` red's other dot → exactly one red path,
+     completed.
+   - `resumingAnIncompletePathKeepsOnePath`: add a 3×3 test level to the fakes (red `(0,0)`–`(0,2)`, blue
+     `(1,0)`–`(1,2)`, green `(2,0)`–`(2,2)`); `StartPath (0,0)`, `DragTo (0,1)`, `EndPath` (incomplete);
+     `StartPath (0,1)` (resume), `DragTo (0,2)` → exactly one red path, completed.
+2. **R6 step 4 (iOS default, missing):** in `iosMain`, on first launch only (no stored `color_blind_mode` value
+   yet), if `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Put the
+   check behind a small `expect`/`actual` (Android `actual` returns false) or in the iOS platform module — keep it
+   out of `commonMain` UI code.
+3. **Small:** `GameBoard` draws glyphs with a hard-coded `Color(0xFF0B1326)`; use the theme's background token
+   (`ColorLinkTheme.colors.background`) at 85 % alpha instead.
 
 ### R1 — "Replay" after a win keeps the old moves, time and hints · Severity: HIGH · Status: DONE (0fdc491)
 
