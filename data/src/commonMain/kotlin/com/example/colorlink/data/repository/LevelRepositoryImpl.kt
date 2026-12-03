@@ -57,8 +57,8 @@ class LevelRepositoryImpl(
     override suspend fun getDailyLevel(epochDay: Long): Level {
         val dailyLevels = getLevelsByPack("daily")
         if (dailyLevels.isEmpty()) throw IllegalStateException("No daily levels found")
-        // "2027-01-01" epoch day is 20820
-        val startEpochDay = 20820L
+        val dto = loadPackDto("daily")
+        val startEpochDay = dto?.startDate?.let { kotlinx.datetime.LocalDate.parse(it).toEpochDays().toLong() } ?: 20819L
         val diff = epochDay - startEpochDay
         val index = (diff.rem(dailyLevels.size) + dailyLevels.size).rem(dailyLevels.size).toInt()
         return dailyLevels[index]

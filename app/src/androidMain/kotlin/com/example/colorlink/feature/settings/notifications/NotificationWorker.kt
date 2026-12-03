@@ -46,9 +46,9 @@ class NotificationWorker(
         )
 
         val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info) // Replace with app icon later
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Color Link")
-            .setContentText("Don't forget to get your streak running, Play now!")
+            .setContentText("Today's Color Link puzzle is ready!")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

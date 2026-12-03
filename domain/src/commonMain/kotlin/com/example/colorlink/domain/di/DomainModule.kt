@@ -20,6 +20,7 @@ val domainModule = module {
     factory { BuyHintUseCase(get()) }
     factory { ClaimDailyHintUseCase(get(), get()) }
     factory { GetDailyPuzzleUseCase(get(), get(), get()) }
+    factory { AwardDailyPuzzleUseCase(get(), get(), get()) }
     factory { GetPacksWithUnlockStateUseCase(get(), get()) }
     factory { InterpolateCellsUseCase() }
     factory { GetSettingsUseCase(get()) }
@@ -30,6 +31,7 @@ val domainModule = module {
     factory { GetContinueLevelUseCase(get(), get(), get()) }
     factory { UseHintUseCase(get()) }
     factory { UpdateStreakUseCase(get(), get()) }
+    factory { GetCurrentStreakUseCase(get(), get(), get()) }
     factory { SaveLevelProgressUseCase(get(), get()) }
     factory { GetHintUseCase() }
 }

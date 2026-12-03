@@ -94,4 +94,31 @@ class LevelRepositoryImplTest {
 
         assertEquals(1, reader.readCount)
     }
+
+    @Test
+    fun getDailyLevelByDateMatchesRequestedDate() = runTest {
+        val sampleDailyJson = """
+            {
+              "packId": "daily",
+              "startDate": "2027-01-01",
+              "levels": [
+                { "id": "daily_0001", "number": 1, "date": "2027-01-01", "gridSize": { "rows": 6, "columns": 6 }, "pairs": [] },
+                { "id": "daily_0002", "number": 2, "date": "2027-01-02", "gridSize": { "rows": 6, "columns": 6 }, "pairs": [] },
+                { "id": "daily_0003", "number": 3, "date": "2027-01-03", "gridSize": { "rows": 6, "columns": 6 }, "pairs": [] }
+              ]
+            }
+        """.trimIndent()
+        val reader = FakeLevelAssetReader(mapOf("daily" to sampleDailyJson))
+        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+
+        // 2027-01-01 epoch day is 20819
+        val level1 = repo.getDailyLevel(20819L)
+        assertEquals("daily_0001", level1.id)
+
+        val level2 = repo.getDailyLevel(20820L)
+        assertEquals("daily_0002", level2.id)
+
+        val level3 = repo.getDailyLevel(20821L)
+        assertEquals("daily_0003", level3.id)
+    }
 }

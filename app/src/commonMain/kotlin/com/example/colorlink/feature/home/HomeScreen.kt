@@ -210,6 +210,13 @@ fun HomeScreen(
                                     style = ColorLinkTheme.typography.headlineMd.copy(fontSize = 17.ssp()),
                                     color = ColorLinkTheme.colors.secondary
                                 )
+                                if (!state.isDailyPuzzleSolved) {
+                                    Text(
+                                        text = "Solve today's puzzle to keep your streak",
+                                        style = ColorLinkTheme.typography.labelSm.copy(fontSize = 7.ssp()),
+                                        color = ColorLinkTheme.colors.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                }
                             }
                             Icon(
                                 imageVector = Icons.Default.LocalFireDepartment,
@@ -245,6 +252,11 @@ fun HomeScreen(
                                 text = "Daily Puzzle",
                                 style = ColorLinkTheme.typography.labelLg,
                                 color = ColorLinkTheme.colors.onSurface
+                            )
+                            Text(
+                                text = if (state.isDailyPuzzleSolved) "✓ Solved" else state.dailyPuzzleDifficulty,
+                                style = ColorLinkTheme.typography.labelSm,
+                                color = if (state.isDailyPuzzleSolved) ColorLinkTheme.colors.gameGreen else ColorLinkTheme.colors.onSurfaceVariant
                             )
                         }
                     }
