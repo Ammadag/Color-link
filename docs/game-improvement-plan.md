@@ -155,7 +155,7 @@ these parts are wrong or missing:
    done. Do not try to work around this in R9; F17 comes next. (The `MixerDto` and the `LevelContentTest` mixer
    exceptions added in F15 stay; F17 replaces the test exceptions with the real mixer rules.)
 
-### R8 — Hint treats a correct line drawn from the other end as wrong (review 4, 2026-12-03) · Severity: HIGH · Status: READY
+### R8 — Hint treats a correct line drawn from the other end as wrong (review 4, 2026-12-03) · Severity: HIGH · Status: DONE (1fb9635)
 
 Review of F14 (`60d7bdf`): pack list, pack unlocking, lock screen and the level-content test are correct.
 1. **Bug — `GetHintUseCase`:** it compares `userPath.cells != solPath.cells` in order. A player may draw a line
