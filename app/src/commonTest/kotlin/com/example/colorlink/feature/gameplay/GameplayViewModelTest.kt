@@ -7,8 +7,10 @@ import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
 import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.usecase.ApplyCutsUseCase
+import com.example.colorlink.domain.usecase.AwardDailyPuzzleUseCase
 import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
 import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
+import com.example.colorlink.domain.usecase.GetDailyPuzzleUseCase
 import com.example.colorlink.domain.usecase.BuyHintUseCase
 import com.example.colorlink.domain.usecase.CalculateLevelDifficultyUseCase
 import com.example.colorlink.domain.usecase.CalculateLevelScoreUseCase
@@ -108,6 +110,8 @@ class GameplayViewModelTest {
     private val getNextLevelUseCase = GetNextLevelUseCase(levelRepository)
     private val getUserStatsUseCase = GetUserStatsUseCase(userStatsRepository)
     private val updateStreakUseCase = UpdateStreakUseCase(userStatsRepository, fixedClock)
+    private val getDailyPuzzleUseCase = GetDailyPuzzleUseCase(levelRepository, progressRepository, fixedClock)
+    private val awardDailyPuzzleUseCase = AwardDailyPuzzleUseCase(getDailyPuzzleUseCase, userStatsRepository, updateStreakUseCase)
     private val fakeSettingsRepo = FakeSettingsRepositoryForGameplay()
     private val getSettingsUseCase = GetSettingsUseCase(fakeSettingsRepo)
 
@@ -131,7 +135,6 @@ class GameplayViewModelTest {
         viewModel = GameplayViewModel(
             levelRepository = levelRepository,
             progressRepository = progressRepository,
-            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -143,7 +146,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
-            updateStreakUseCase = updateStreakUseCase,
+            awardDailyPuzzleUseCase = awardDailyPuzzleUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
@@ -345,7 +348,6 @@ class GameplayViewModelTest {
         val vm3 = GameplayViewModel(
             levelRepository = repo3,
             progressRepository = progressRepository,
-            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -357,7 +359,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
-            updateStreakUseCase = updateStreakUseCase,
+            awardDailyPuzzleUseCase = awardDailyPuzzleUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
@@ -404,7 +406,6 @@ class GameplayViewModelTest {
         val vm = GameplayViewModel(
             levelRepository = levelRepo,
             progressRepository = progressRepository,
-            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -416,7 +417,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
-            updateStreakUseCase = updateStreakUseCase,
+            awardDailyPuzzleUseCase = awardDailyPuzzleUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
@@ -438,6 +439,57 @@ class GameplayViewModelTest {
             assertEquals(1, vm.state.value.hintsUsed)
         } finally {
             vm.viewModelScope.cancel() // must run even if an assertion fails, or the timer hangs the test
+        }
+    }
+
+    @Test
+    fun winningTodaysDailyFirstSolveAwards30ExtraCoinsAndUpdatesStreak() = vmTest {
+        val dailyLevel = tinyLevel.copy(id = "daily_0001", packId = "daily")
+        val levelRepo = FakeLevelRepository(mapOf("daily_0001" to dailyLevel))
+        val dailyUseCase = GetDailyPuzzleUseCase(levelRepo, progressRepository, fixedClock)
+        val awardDailyUseCase = AwardDailyPuzzleUseCase(dailyUseCase, userStatsRepository, updateStreakUseCase)
+
+        val vm = GameplayViewModel(
+            levelRepository = levelRepo,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            awardDailyPuzzleUseCase = awardDailyUseCase,
+            buyHintUseCase = buyHintUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase
+        )
+
+        try {
+            vm.handleIntent(GameplayIntent.LoadLevel("daily_0001"))
+
+            // Connect Red
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+
+            // Connect Blue
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+            assertTrue(vm.state.value.isCompleted)
+            assertEquals(55, vm.state.value.coinsAwarded)
+            assertEquals(1, userStatsRepository.statsFlow.value.streaks)
+        } finally {
+            vm.viewModelScope.cancel()
         }
     }
 }

@@ -187,6 +187,7 @@ fun GameplayScreen(
                 coinsAwarded = state.coinsAwarded,
                 packBonusAwarded = state.packBonusAwarded,
                 hasNextLevel = state.nextLevelId != null,
+                isDaily = state.isDaily,
                 onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
                 onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
                 onLevels = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) }
@@ -210,6 +211,7 @@ private fun LevelCompleteOverlay(
     coinsAwarded: Int,
     packBonusAwarded: Int,
     hasNextLevel: Boolean,
+    isDaily: Boolean = false,
     onNextLevel: () -> Unit,
     onReplay: () -> Unit,
     onLevels: () -> Unit
@@ -323,6 +325,12 @@ private fun LevelCompleteOverlay(
                         icon = Icons.AutoMirrored.Filled.ArrowForward,
                         onClick = onNextLevel,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (isDaily) {
+                    Text(
+                        text = "Come back tomorrow!",
+                        style = ColorLinkTheme.typography.headlineMd,
+                        color = ColorLinkTheme.colors.secondary
                     )
                 } else {
                     Text(

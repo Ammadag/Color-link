@@ -3,6 +3,7 @@ package com.example.colorlink.domain.usecase
 import com.example.colorlink.domain.repository.UserStatsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -13,7 +14,8 @@ class GetCurrentStreakUseCase(
 ) {
     suspend operator fun invoke(): Int {
         val stats = userStatsRepository.getUserStats().first()
-        val lastSolveDay = stats.lastDailyHintEpochDay ?: return 0
+        val lastPlayedMs = stats.lastPlayedDate ?: return 0
+        val lastSolveDay = Instant.fromEpochMilliseconds(lastPlayedMs).toLocalDateTime(timeZone).date.toEpochDays().toLong()
         val todayEpochDay = clock.now().toLocalDateTime(timeZone).date.toEpochDays().toLong()
 
         return if (todayEpochDay - lastSolveDay > 1L) {

@@ -9,7 +9,6 @@ val gameplayModule = module {
         GameplayViewModel(
             levelRepository = get(),
             progressRepository = get(),
-            userStatsRepository = get(),
             startPathUseCase = get(),
             applyCutsUseCase = get(),
             validateMoveUseCase = get(),
@@ -21,7 +20,7 @@ val gameplayModule = module {
             updateLinkIqUseCase = get(),
             awardLevelCoinsUseCase = get(),
             awardPackBonusUseCase = get(),
-            updateStreakUseCase = get(),
+            awardDailyPuzzleUseCase = get(),
             buyHintUseCase = get(),
             interpolateCellsUseCase = get(),
             useHintUseCase = get(),

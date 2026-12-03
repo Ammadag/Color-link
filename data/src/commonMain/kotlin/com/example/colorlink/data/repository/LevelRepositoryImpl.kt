@@ -6,7 +6,6 @@ import com.example.colorlink.data.model.LevelPackDto
 import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.LevelPack
 import com.example.colorlink.domain.repository.LevelRepository
-import com.example.colorlink.domain.repository.ProgressRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -17,8 +16,7 @@ import kotlinx.serialization.json.Json
 
 class LevelRepositoryImpl(
     private val assetReader: LevelAssetReader,
-    private val json: Json,
-    private val progressRepository: ProgressRepository
+    private val json: Json
 ) : LevelRepository {
 
     private val cache = mutableMapOf<String, List<Level>>()
@@ -28,26 +26,15 @@ class LevelRepositoryImpl(
     override suspend fun getPackIds(): List<String> = PACK_IDS
 
     override suspend fun getPacks(): List<LevelPack> {
-        val allProgress = progressRepository.getAllProgress().associateBy { it.levelId }
         val packs = mutableListOf<LevelPack>()
         for (packId in PACK_IDS) {
             val dto = loadPackDto(packId) ?: continue
-            val unlockAfter = dto.unlockAfter
-            val isUnlocked = if (unlockAfter == null) {
-                true
-            } else {
-                val prevLevels = getLevelsByPack(unlockAfter)
-                val completedCount = prevLevels.count { level ->
-                    allProgress[level.id]?.isCompleted == true
-                }
-                completedCount >= PACK_UNLOCK_THRESHOLD
-            }
             packs.add(
                 LevelPack(
                     id = dto.packId,
                     title = dto.title ?: dto.packId.replaceFirstChar { it.uppercase() },
-                    unlockAfter = unlockAfter,
-                    isUnlocked = isUnlocked
+                    unlockAfter = dto.unlockAfter,
+                    isUnlocked = dto.unlockAfter == null
                 )
             )
         }
@@ -104,6 +91,5 @@ class LevelRepositoryImpl(
 
     private companion object {
         val PACK_IDS = listOf("warmup", "easy", "medium", "hard", "expert", "master")
-        const val PACK_UNLOCK_THRESHOLD = 15
     }
 }

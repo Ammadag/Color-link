@@ -10,18 +10,29 @@ import androidx.core.app.NotificationCompat
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.example.colorlink.MainActivity
+import com.example.colorlink.domain.usecase.GetCurrentStreakUseCase
+import kotlinx.coroutines.runBlocking
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 class NotificationWorker(
     context: Context,
     params: WorkerParameters
-) : Worker(context, params) {
+) : Worker(context, params), KoinComponent {
+
+    private val getCurrentStreakUseCase: GetCurrentStreakUseCase by inject()
 
     override fun doWork(): Result {
-        showNotification()
+        val streak = try {
+            runBlocking { getCurrentStreakUseCase() }
+        } catch (e: Exception) {
+            0
+        }
+        showNotification(streak)
         return Result.success()
     }
 
-    private fun showNotification() {
+    private fun showNotification(streak: Int) {
         val notificationManager =
             applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "daily_reminder_channel"
@@ -45,10 +56,16 @@ class NotificationWorker(
             PendingIntent.FLAG_IMMUTABLE
         )
 
+        val contentText = if (streak > 0) {
+            "Today's Color Link puzzle is ready — keep your $streak-day streak!"
+        } else {
+            "Today's Color Link puzzle is ready!"
+        }
+
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Color Link")
-            .setContentText("Today's Color Link puzzle is ready!")
+            .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

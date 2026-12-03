@@ -31,7 +31,7 @@ val domainModule = module {
     factory { GetContinueLevelUseCase(get(), get(), get()) }
     factory { UseHintUseCase(get()) }
     factory { UpdateStreakUseCase(get(), get()) }
-    factory { GetCurrentStreakUseCase(get(), get(), get()) }
+    factory { GetCurrentStreakUseCase(get(), get()) }
     factory { SaveLevelProgressUseCase(get(), get()) }
     factory { GetHintUseCase() }
 }

@@ -27,6 +27,7 @@ data class GameplayState(
     val colorBlindMode: Boolean = false,
     val isPaused: Boolean = false,
     val isCompleted: Boolean = false,
+    val isDaily: Boolean = false,
     val timeSeconds: Int = 0,
     val parSeconds: Int = 0,
     val stars: Int = 0,

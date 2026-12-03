@@ -27,6 +27,7 @@ class HomeViewModel(
 
     override fun handleIntent(intent: HomeIntent) {
         when (intent) {
+            HomeIntent.Refresh -> loadHomeData()
             HomeIntent.PlayClicked -> {
                 val continueId = state.value.continueLevelId
                 if (continueId != null) {

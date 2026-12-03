@@ -1,8 +1,6 @@
 package com.example.colorlink.data.repository
 
 import com.example.colorlink.data.assets.LevelAssetReader
-import com.example.colorlink.domain.model.LevelProgress
-import com.example.colorlink.domain.repository.ProgressRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -19,16 +17,9 @@ class FakeLevelAssetReader(
     }
 }
 
-class FakeProgressRepoForTest : ProgressRepository {
-    override suspend fun saveLevelProgress(progress: LevelProgress) {}
-    override suspend fun getLevelProgress(levelId: String): LevelProgress? = null
-    override suspend fun getAllProgress(): List<LevelProgress> = emptyList()
-}
-
 class LevelRepositoryImplTest {
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val progressRepo = FakeProgressRepoForTest()
     private val sampleJson = """
         {
           "packId": "warmup",
@@ -54,7 +45,7 @@ class LevelRepositoryImplTest {
     @Test
     fun parsesPackIntoDomainLevels() = runTest {
         val reader = FakeLevelAssetReader(mapOf("warmup" to sampleJson))
-        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+        val repo = LevelRepositoryImpl(reader, json)
 
         val levels = repo.getLevelsByPack("warmup")
 
@@ -66,7 +57,7 @@ class LevelRepositoryImplTest {
     @Test
     fun getLevelById() = runTest {
         val reader = FakeLevelAssetReader(mapOf("warmup" to sampleJson))
-        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+        val repo = LevelRepositoryImpl(reader, json)
 
         val level = repo.getLevel("w1")
 
@@ -77,7 +68,7 @@ class LevelRepositoryImplTest {
     @Test
     fun unknownPackReturnsEmptyList() = runTest {
         val reader = FakeLevelAssetReader(emptyMap())
-        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+        val repo = LevelRepositoryImpl(reader, json)
 
         val levels = repo.getLevelsByPack("unknown")
 
@@ -87,7 +78,7 @@ class LevelRepositoryImplTest {
     @Test
     fun secondCallUsesCache() = runTest {
         val reader = FakeLevelAssetReader(mapOf("warmup" to sampleJson))
-        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+        val repo = LevelRepositoryImpl(reader, json)
 
         repo.getLevelsByPack("warmup")
         repo.getLevelsByPack("warmup")
@@ -109,7 +100,7 @@ class LevelRepositoryImplTest {
             }
         """.trimIndent()
         val reader = FakeLevelAssetReader(mapOf("daily" to sampleDailyJson))
-        val repo = LevelRepositoryImpl(reader, json, progressRepo)
+        val repo = LevelRepositoryImpl(reader, json)
 
         // 2027-01-01 epoch day is 20819
         val level1 = repo.getDailyLevel(20819L)

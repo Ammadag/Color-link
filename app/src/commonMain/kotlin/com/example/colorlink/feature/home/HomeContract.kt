@@ -21,6 +21,7 @@ data class HomeState(
 )
 
 sealed interface HomeIntent {
+    data object Refresh : HomeIntent
     data object PlayClicked : HomeIntent
     data object LevelSelectionClicked : HomeIntent
     data object DailyPuzzleClicked : HomeIntent
