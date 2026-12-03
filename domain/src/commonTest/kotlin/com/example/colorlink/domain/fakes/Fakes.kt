@@ -18,8 +18,8 @@ class FakeUserStatsRepository(
         statsFlow.value = statsFlow.value.copy(streaks = streaks)
     }
 
-    override suspend fun updateLastPlayedDate(dateMillis: Long) {
-        statsFlow.value = statsFlow.value.copy(lastPlayedDate = dateMillis)
+    override suspend fun updateLastPlayedDate(timestamp: Long) {
+        statsFlow.value = statsFlow.value.copy(lastPlayedDate = timestamp)
     }
 
     override suspend fun updateCoins(coins: Int) {

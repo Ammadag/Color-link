@@ -168,6 +168,23 @@ class GameplayValidatorTest {
     }
 
     @Test
+    fun checkWinConditionFalseWhenColorHasMultiplePaths() {
+        val level = Level(
+            id = "tiny", number = 1, rows = 2, columns = 2,
+            dots = listOf(
+                Dot("r1", DotColor.Red, BoardPosition(0, 0)),
+                Dot("r2", DotColor.Red, BoardPosition(0, 1)),
+                Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+                Dot("b2", DotColor.Blue, BoardPosition(1, 1))
+            )
+        )
+        val redPath1 = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
+        val redPath2 = ColorPath(DotColor.Red, listOf(BoardPosition(1, 0), BoardPosition(1, 1)), isCompleted = true)
+
+        assertFalse(GameplayValidator.checkWinCondition(level, listOf(redPath1, redPath2)))
+    }
+
+    @Test
     fun winConditionRequiresAllPlayableCellsFilled() {
         val level = Level(
             id = "small", number = 1, rows = 3, columns = 2,

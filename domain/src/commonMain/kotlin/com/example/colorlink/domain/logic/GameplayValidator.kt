@@ -94,6 +94,10 @@ object GameplayValidator {
         level: Level,
         paths: List<ColorPath>
     ): Boolean {
+        // Enforce exactly one path per color
+        val groupedPaths = paths.groupBy { it.color }
+        if (!groupedPaths.all { it.value.size == 1 }) return false
+
         if (!allPairsConnected(level, paths)) return false
 
         val totalCells = level.rows * level.columns

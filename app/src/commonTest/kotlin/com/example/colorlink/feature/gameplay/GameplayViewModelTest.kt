@@ -88,8 +88,15 @@ class GameplayViewModelTest {
     private lateinit var viewModel: GameplayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
 
+    // Never call advanceUntilIdle()/advanceTimeBy() here: the gameplay timer re-schedules itself
+    // every second, so the shared test scheduler never becomes idle and the test runs forever.
+    // Cancelling viewModelScope before runTest's own clean-up stops the timer.
     private fun vmTest(body: suspend TestScope.() -> Unit): TestResult = runTest {
-        try { body() } finally { viewModel.viewModelScope.cancel() }
+        try {
+            body()
+        } finally {
+            viewModel.viewModelScope.cancel()
+        }
     }
 
     @BeforeTest
@@ -174,13 +181,10 @@ class GameplayViewModelTest {
         viewModel.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
         viewModel.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
 
-        viewModel.state.test {
-            val state = awaitItem()
-            assertTrue(state.isCompleted)
-            val saved = progressRepository.getLevelProgress("l1")
-            assertNotNull(saved)
-            assertTrue(saved.isCompleted)
-        }
+        assertTrue(viewModel.state.value.isCompleted)
+        val saved = progressRepository.getLevelProgress("l1")
+        assertNotNull(saved)
+        assertTrue(saved.isCompleted)
     }
 
     @Test
@@ -307,15 +311,17 @@ class GameplayViewModelTest {
             getUserStatsUseCase = getUserStatsUseCase
         )
 
-        vm.handleIntent(GameplayIntent.LoadLevel("l1"))
-        vm.handleIntent(GameplayIntent.BuyHintClicked)
+        try {
+            vm.handleIntent(GameplayIntent.LoadLevel("l1"))
+            vm.handleIntent(GameplayIntent.BuyHintClicked)
 
-        assertEquals(0, userStatsRepository.statsFlow.value.coins)
-        assertEquals(0, userStatsRepository.statsFlow.value.hints)
-        assertNotNull(vm.state.value.hintPath)
-        assertFalse(vm.state.value.showBuyHintDialog)
-        assertEquals(1, vm.state.value.hintsUsed)
-
-        vm.viewModelScope.cancel()
+            assertEquals(0, userStatsRepository.statsFlow.value.coins)
+            assertEquals(0, userStatsRepository.statsFlow.value.hints)
+            assertNotNull(vm.state.value.hintPath)
+            assertFalse(vm.state.value.showBuyHintDialog)
+            assertEquals(1, vm.state.value.hintsUsed)
+        } finally {
+            vm.viewModelScope.cancel() // must run even if an assertion fails, or the timer hangs the test
+        }
     }
 }

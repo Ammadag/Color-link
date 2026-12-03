@@ -69,6 +69,7 @@ class GameplayViewModel(
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
 
     private val history = ArrayDeque<HistorySnapshot>()
+    private var pathsAtStrokeStart: List<ColorPath> = emptyList()
     private var timerJob: Job? = null
 
     init {
@@ -147,6 +148,7 @@ class GameplayViewModel(
                         isCompleted = false
                     )
                 }
+                pathsAtStrokeStart = emptyList()
                 history.clear()
                 stopTimer()
                 startTimer()
@@ -205,6 +207,7 @@ class GameplayViewModel(
         if (activePath != null) {
             audioController.playPathStart()
             hapticsController.vibrateLight()
+            pathsAtStrokeStart = newPaths
             history.addLast(HistorySnapshot(state.value.paths, state.value.lastMovedColor))
             updateState {
                 copy(
@@ -229,20 +232,18 @@ class GameplayViewModel(
         var currentActivePath = activePath
         var updatedPaths = state.value.paths
 
-        val snapshotPaths = history.lastOrNull()?.paths ?: state.value.paths
-
         for (cell in interpolatedCells) {
             val result = validateMoveUseCase(level, updatedPaths, currentActivePath, cell)
             when (result) {
                 is MoveResult.Valid -> {
                     currentActivePath = result.updatedPath
-                    updatedPaths = applyCutsUseCase(snapshotPaths, currentActivePath)
+                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, currentActivePath)
                 }
 
                 is MoveResult.Completed -> {
                     audioController.playPathConnect()
                     hapticsController.vibrateLight()
-                    updatedPaths = applyCutsUseCase(snapshotPaths, result.completedPath)
+                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, result.completedPath)
                     updatedPaths = updatedPaths + result.completedPath
                     val color = result.completedPath.color
                     val isNewColor = color != state.value.lastMovedColor
@@ -262,7 +263,7 @@ class GameplayViewModel(
 
                 is MoveResult.Backtracked -> {
                     currentActivePath = result.updatedPath
-                    updatedPaths = applyCutsUseCase(snapshotPaths, currentActivePath)
+                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, currentActivePath)
                 }
 
                 is MoveResult.Invalid -> break
@@ -365,6 +366,7 @@ class GameplayViewModel(
     private fun undo() {
         audioController.playButtonClick()
         hapticsController.vibrateLight()
+        pathsAtStrokeStart = emptyList()
         if (history.isNotEmpty() && !state.value.isCompleted) {
             val snapshot = history.removeLast()
             updateState {
@@ -381,6 +383,7 @@ class GameplayViewModel(
     private fun restart() {
         audioController.playButtonClick()
         hapticsController.vibrateLight()
+        pathsAtStrokeStart = emptyList()
         updateState {
             copy(
                 paths = emptyList(),
