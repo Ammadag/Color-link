@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R10 — Home crashes on start; daily reward not wired; R8/R9 leftovers (review 6, 2026-12-03) · Severity: CRITICAL · Status: READY
+### R10 — Home crashes on start; daily reward not wired; R8/R9 leftovers (review 6, 2026-12-03) · Severity: CRITICAL · Status: DONE (007481c)
 
 Review of `1fb9635` (R8) and `cfb0855` (R9). R8's hint fix is correct. R9 added the right pieces but several are
 not connected, and one change crashes the app.
