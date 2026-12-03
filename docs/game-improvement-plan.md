@@ -634,7 +634,7 @@ a report.
 
 ---
 
-### F14 — Replace the level packs and add pack unlocking · Type: FEATURE · Status: READY (implement after F13)
+### F14 — Replace the level packs and add pack unlocking · Type: FEATURE · Status: DONE (60d7bdf)
 
 **Decision (D7, 2026-12-02).** Square boards, max 10×10 (bigger is hard to play on phones). Six packs of 30:
 
