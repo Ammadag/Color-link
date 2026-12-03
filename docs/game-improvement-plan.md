@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R8, then R9, then F17 (app side)
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R10, then F17 (app side)
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R8, R9, F17** — strictly in this order, one at a time. (F1–F16, F18, F20 and R0–R7 are `DONE`.)
+   **R10, F17** — strictly in this order, one at a time. (F1–F16, F18, F20 and R0–R9 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -115,7 +115,51 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R9 — Finish F15 (Daily Puzzle): wrong day, free-coin loop, missing UI (review 5, 2026-12-03) · Severity: HIGH · Status: DONE (cfb0855)
+### R10 — Home crashes on start; daily reward not wired; R8/R9 leftovers (review 6, 2026-12-03) · Severity: CRITICAL · Status: READY
+
+Review of `1fb9635` (R8) and `cfb0855` (R9). R8's hint fix is correct. R9 added the right pieces but several are
+not connected, and one change crashes the app.
+1. **Crash — Home cannot be created.** `DomainModule` registers `GetCurrentStreakUseCase(get(), get(), get())`;
+   the third parameter is a `TimeZone`, and Koin has no `TimeZone` definition, so resolving `HomeViewModel`
+   throws `NoDefinitionFoundException` at app start. Unit tests build use cases by hand, so they don't see it.
+   Fix: `GetCurrentStreakUseCase(get(), get())` (default time zone, like the other use cases).
+   **Guard test** (`:domain` commonTest, Koin core only — no new library): start
+   `koinApplication { modules(domainModule, module { single<LevelRepository>{fake}; single<ProgressRepository>{fake};
+   single<UserStatsRepository>{fake}; single<SettingsRepository>{fake} /* plus any other repository the module needs */ }) }`
+   and `get<>()` **every** use case registered in `domainModule`. Add one more such test in `:app` (commonTest or
+   androidUnitTest) that resolves `HomeViewModel` and `GameplayViewModel` (with `SavedStateHandle`/params as the
+   modules need) using `appModule`s + `domainModule` + fake repositories.
+2. **Daily reward is not used.** `AwardDailyPuzzleUseCase` exists and is tested, but `GameplayViewModel` still
+   has the old inline code (`isDailyFirstSolve`, `userStatsRepository.addCoins(DAILY_PUZZLE_COINS)`,
+   `if (level.packId == "daily") updateStreakUseCase()`), which pays +30 and updates the streak for **any** daily.
+   Replace it with `val dailyCoins = awardDailyPuzzleUseCase(level.id)` called **before**
+   `saveLevelProgressUseCase` (the use case checks "not solved yet", which is false after saving), and
+   `coins = awardLevelCoinsUseCase(...) + dailyCoins`. Remove `userStatsRepository` and `updateStreakUseCase` from
+   `GameplayViewModel` and `GameplayModule` if nothing else uses them. **Tests** (`GameplayViewModelTest`, use the
+   `vmTest` helper, never `advanceUntilIdle`): winning today's daily → `coinsAwarded` includes 30 and streak = 1;
+   winning it again → no extra 30; winning a daily that is not today's → no 30, streak unchanged.
+3. **Streak reads the wrong field.** `GetCurrentStreakUseCase` uses `lastDailyHintEpochDay` — that is the day the
+   free *hint* was claimed (F12), not the day the daily puzzle was solved. Use `lastPlayedDate` (epoch millis,
+   written by `UpdateStreakUseCase`, which now runs only on a daily solve): convert to a date in the time zone;
+   streak = 0 if that date is before yesterday. Update its tests to set `lastPlayedDate`.
+4. **"Come back tomorrow!" is missing** (F15 step 7). On the level-complete screen of a daily level, "Next" is
+   hidden (already true: `nextLevelId == null`) — show the text **"Come back tomorrow!"** in its place. Expose
+   `isDaily: Boolean` in `GameplayState` (`level.packId == "daily"`).
+5. **Home does not refresh after a game.** Home reloads only when the Home tab is tapped. Reload when Home becomes
+   visible again: in `HomeRoute`, on lifecycle `ON_RESUME` (Compose Multiplatform `LocalLifecycleOwner` +
+   `LifecycleEventEffect`/`DisposableEffect`), send a new `HomeIntent.Refresh` that calls `loadHomeData()`. After
+   solving the daily and pressing back/home, the card shows "✓ Solved" and the new streak.
+6. **Notification text** (F15 step 6): with streak n > 0 the text is **"Today's Color Link puzzle is ready — keep
+   your n-day streak!"**; with 0, keep "Today's Color Link puzzle is ready!". Read the streak in the worker with
+   `GetCurrentStreakUseCase` via Koin (`KoinComponent`/`inject`).
+7. **R8 part 3 leftover.** The unlock rule is now in `GetPacksWithUnlockStateUseCase`, but
+   `LevelRepositoryImpl.getPacks()` still computes `isUnlocked` with its own `PACK_UNLOCK_THRESHOLD` (two copies of
+   one rule). Remove the unlock code and constant from the repository (`getPacks()` returns pack metadata only;
+   `isUnlocked` keeps its default) and move any repository unlock tests to the use-case test.
+8. **Test fake still off by one.** `GetDailyPuzzleUseCaseTest`'s fake uses `startEpochDay = 20820L`; use `20819L`
+   (2027-01-01) and update the epoch days in its tests.
+
+### R9 — Finish F15 (Daily Puzzle): wrong day, free-coin loop, missing UI (review 5, 2026-12-03) · Severity: HIGH · Status: DONE (cfb0855) — incomplete; finished by R10
 
 Review of `125bae0` (F15). It was done before R8 and F17, out of order. The data and use-case structure are fine;
 these parts are wrong or missing:
@@ -155,7 +199,7 @@ these parts are wrong or missing:
    done. Do not try to work around this in R9; F17 comes next. (The `MixerDto` and the `LevelContentTest` mixer
    exceptions added in F15 stay; F17 replaces the test exceptions with the real mixer rules.)
 
-### R8 — Hint treats a correct line drawn from the other end as wrong (review 4, 2026-12-03) · Severity: HIGH · Status: DONE (1fb9635)
+### R8 — Hint treats a correct line drawn from the other end as wrong (review 4, 2026-12-03) · Severity: HIGH · Status: DONE (1fb9635) — part 3 finished by R10
 
 Review of F14 (`60d7bdf`): pack list, pack unlocking, lock screen and the level-content test are correct.
 1. **Bug — `GetHintUseCase`:** it compares `userPath.cells != solPath.cells` in order. A player may draw a line
