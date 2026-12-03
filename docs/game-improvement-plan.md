@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R9 — Finish F15 (Daily Puzzle): wrong day, free-coin loop, missing UI (review 5, 2026-12-03) · Severity: HIGH · Status: READY
+### R9 — Finish F15 (Daily Puzzle): wrong day, free-coin loop, missing UI (review 5, 2026-12-03) · Severity: HIGH · Status: DONE (cfb0855)
 
 Review of `125bae0` (F15). It was done before R8 and F17, out of order. The data and use-case structure are fine;
 these parts are wrong or missing:
