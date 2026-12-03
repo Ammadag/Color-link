@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.colorlink.core.ui.components.ColorLinkScaffold
+import com.example.colorlink.core.ui.components.GlassCard
 import com.example.colorlink.core.ui.components.PrimaryGlowButton
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 
@@ -122,7 +123,7 @@ fun OnboardingScreen(
                     .weight(1f)
                     .fillMaxWidth()
             ) { page ->
-                OnboardingPageContent(page)
+                OnboardingPageContent(page, state, onIntent)
             }
 
             OnboardingProgressIndicator(pagerState.currentPage, state.totalPages)
@@ -147,17 +148,23 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingPageContent(page: Int) {
+private fun OnboardingPageContent(
+    page: Int,
+    state: OnboardingState,
+    onIntent: (OnboardingIntent) -> Unit
+) {
     val title = when (page) {
         0 -> "Connect matching\ncolors"
         1 -> "Fill the whole\nboard"
-        else -> "No crossing\npaths"
+        2 -> "Cut crossing\npaths"
+        else -> "Accessibility"
     }
-    
+
     val description = when (page) {
         0 -> "Draw lines between same-colored dots. Fill the whole board without crossing paths."
         1 -> "Every cell must be part of a path. A level is only complete when the board is 100% full."
-        else -> "Paths cannot overlap or cross each other. Plan your routes carefully to win."
+        2 -> "Drawing through another path severs it. Plan your routes carefully to win."
+        else -> "You can display geometric symbols on dots for easier color recognition."
     }
 
     Column(
@@ -167,11 +174,38 @@ private fun OnboardingPageContent(page: Int) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        AnimatedVisibility(
-            visible = true,
-            enter = fadeIn(tween(1000)) + scaleIn(tween(800, easing = FastOutSlowInEasing))
-        ) {
-            OnboardingHeroIllustration(page)
+        if (page == 3) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = ColorLinkTheme.spacing.stackLg)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(ColorLinkTheme.spacing.stackMd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Some colors look alike to me",
+                        style = ColorLinkTheme.typography.bodyLg,
+                        color = ColorLinkTheme.colors.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    androidx.compose.material3.Switch(
+                        checked = state.colorBlindMode,
+                        onCheckedChange = { onIntent(OnboardingIntent.ToggleColorBlindMode(it)) }
+                    )
+                }
+            }
+        } else {
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(1000)) + scaleIn(tween(800, easing = FastOutSlowInEasing))
+            ) {
+                OnboardingHeroIllustration(page)
+            }
         }
 
         Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.containerPadding))

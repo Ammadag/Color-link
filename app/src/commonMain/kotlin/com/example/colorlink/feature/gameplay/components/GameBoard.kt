@@ -25,12 +25,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
-import com.example.colorlink.core.ui.components.ShapeGlyph
-import com.example.colorlink.domain.repository.SettingsRepository
-import org.koin.compose.koinInject
 import com.example.colorlink.core.ui.components.DotNode
+import com.example.colorlink.core.ui.components.ShapeGlyph
 import com.example.colorlink.core.ui.components.toComposeColor
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.domain.model.BoardPosition
@@ -48,15 +44,10 @@ fun GameBoard(
     modifier: Modifier = Modifier,
     hintPath: ColorPath? = null,
     emptyCellsHint: Set<BoardPosition> = emptySet(),
-    settingsRepository: SettingsRepository = koinInject()
+    colorBlindMode: Boolean = false
 ) {
     val colors = ColorLinkTheme.colors
     val density = LocalDensity.current
-
-    val settings by settingsRepository.getSettings().collectAsState(
-        initial = com.example.colorlink.domain.model.Settings()
-    )
-    val colorBlindMode = settings.colorBlindMode
 
     // Pre-calculate path colors and memoize to eliminate recomposition overhead
     val resolvedPaths = remember(paths, colors) {

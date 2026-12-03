@@ -17,6 +17,7 @@ import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
 import com.example.colorlink.domain.usecase.GetNextLevelUseCase
+import com.example.colorlink.domain.usecase.GetSettingsUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
@@ -44,6 +45,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+
+class FakeSettingsRepositoryForGameplay : com.example.colorlink.domain.repository.SettingsRepository {
+    val flow = kotlinx.coroutines.flow.MutableStateFlow(com.example.colorlink.domain.model.Settings())
+    override fun getSettings(): kotlinx.coroutines.flow.Flow<com.example.colorlink.domain.model.Settings> = flow
+    override suspend fun updateSettings(settings: com.example.colorlink.domain.model.Settings) { flow.value = settings }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GameplayViewModelTest {
@@ -84,6 +91,8 @@ class GameplayViewModelTest {
     private val saveLevelProgressUseCase = SaveLevelProgressUseCase(progressRepository, fixedClock)
     private val getNextLevelUseCase = GetNextLevelUseCase(levelRepository)
     private val getUserStatsUseCase = GetUserStatsUseCase(userStatsRepository)
+    private val fakeSettingsRepo = FakeSettingsRepositoryForGameplay()
+    private val getSettingsUseCase = GetSettingsUseCase(fakeSettingsRepo)
 
     private lateinit var viewModel: GameplayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -122,7 +131,8 @@ class GameplayViewModelTest {
             getHintUseCase = getHintUseCase,
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
-            getUserStatsUseCase = getUserStatsUseCase
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase
         )
     }
 
@@ -278,6 +288,15 @@ class GameplayViewModelTest {
     }
 
     @Test
+    fun colorBlindModeReflectsSettings() = vmTest {
+        assertFalse(viewModel.state.value.colorBlindMode)
+
+        fakeSettingsRepo.updateSettings(com.example.colorlink.domain.model.Settings(colorBlindMode = true))
+
+        assertTrue(viewModel.state.value.colorBlindMode)
+    }
+
+    @Test
     fun buyingHintDeductsCoinsShowsHintAndClosesDialog() = vmTest {
         val levelWithSolution = tinyLevel.copy(
             solutions = listOf(
@@ -308,7 +327,8 @@ class GameplayViewModelTest {
             getHintUseCase = getHintUseCase,
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
-            getUserStatsUseCase = getUserStatsUseCase
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase
         )
 
         try {

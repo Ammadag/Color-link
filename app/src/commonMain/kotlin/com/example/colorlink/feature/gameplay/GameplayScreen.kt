@@ -128,6 +128,7 @@ fun GameplayScreen(
                             activePath = state.activePath,
                             hintPath = state.hintPath,
                             emptyCellsHint = state.emptyCellsHint,
+                            colorBlindMode = state.colorBlindMode,
                             onStartDrag = { onIntent(GameplayIntent.StartPath(it)) },
                             onDragTo = { onIntent(GameplayIntent.DragTo(it)) },
                             onEndDrag = { onIntent(GameplayIntent.EndPath) }

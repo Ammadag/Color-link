@@ -24,6 +24,7 @@ data class GameplayState(
     val liveScore: Int = 100,
     val linkIq: Int = 100,
     val linkIqDelta: Int? = null,
+    val colorBlindMode: Boolean = false,
     val isPaused: Boolean = false,
     val isCompleted: Boolean = false,
     val timeSeconds: Int = 0,

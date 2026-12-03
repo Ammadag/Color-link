@@ -24,6 +24,7 @@ import com.example.colorlink.domain.usecase.CalculateStarsUseCase
 import com.example.colorlink.domain.usecase.CheckWinConditionUseCase
 import com.example.colorlink.domain.usecase.GetHintUseCase
 import com.example.colorlink.domain.usecase.GetNextLevelUseCase
+import com.example.colorlink.domain.usecase.GetSettingsUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
@@ -64,6 +65,7 @@ class GameplayViewModel(
     private val saveLevelProgressUseCase: SaveLevelProgressUseCase,
     private val getNextLevelUseCase: GetNextLevelUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
+    private val getSettingsUseCase: GetSettingsUseCase,
     private val audioController: AudioController = NoOpAudioController(),
     private val hapticsController: HapticsController = NoOpHapticsController()
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
@@ -74,6 +76,7 @@ class GameplayViewModel(
 
     init {
         observeUserStats()
+        observeSettings()
     }
 
     override fun handleIntent(intent: GameplayIntent) {
@@ -112,6 +115,14 @@ class GameplayViewModel(
                         linkIq = stats.linkIq.roundToInt()
                     )
                 }
+            }
+        }
+    }
+
+    private fun observeSettings() {
+        launchSafely {
+            getSettingsUseCase().collectLatest { settings ->
+                updateState { copy(colorBlindMode = settings.colorBlindMode) }
             }
         }
     }

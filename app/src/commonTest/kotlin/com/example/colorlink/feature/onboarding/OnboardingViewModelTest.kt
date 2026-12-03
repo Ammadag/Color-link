@@ -66,4 +66,12 @@ class OnboardingViewModelTest {
             assertEquals(OnboardingEvent.NavigateToHome, awaitItem())
         }
     }
+
+    @Test
+    fun toggleColorBlindModeUpdatesSetting() = runTest {
+        viewModel.handleIntent(OnboardingIntent.ToggleColorBlindMode(true))
+
+        assertTrue(viewModel.state.value.colorBlindMode)
+        assertTrue(settingsRepository.settingsFlow.value.colorBlindMode)
+    }
 }
