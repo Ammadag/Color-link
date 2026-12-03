@@ -62,10 +62,13 @@ class LevelContentTest {
                         pos.row in 0 until level.rows && pos.column in 0 until level.columns
                     )
 
-                    assertTrue(
-                        "Pack $packId level ${level.id} multiple dots share position $pos",
-                        dotPositions.add(pos)
-                    )
+                    val isMixerPos = levelDto.mixers?.any { it.position.row == pos.row && it.position.col == pos.column } == true
+                    if (!isMixerPos) {
+                        assertTrue(
+                            "Pack $packId level ${level.id} multiple dots share position $pos",
+                            dotPositions.add(pos)
+                        )
+                    }
 
                     colorsCount[dot.color] = (colorsCount[dot.color] ?: 0) + 1
                 }
@@ -120,12 +123,17 @@ class LevelContentTest {
                             )
                         }
 
-                        // No cell used twice across any path
+                        // No cell used twice across any path (except mixer cells which receive both input paths)
+                        val mixerPositions = levelDto.mixers?.map { BoardPosition(it.position.row, it.position.col) }?.toSet() ?: emptySet()
                         for (pos in path) {
-                            assertTrue(
-                                "Pack $packId level ${level.id} cell $pos used in multiple solution paths",
+                            if (pos !in mixerPositions) {
+                                assertTrue(
+                                    "Pack $packId level ${level.id} cell $pos used in multiple solution paths",
+                                    coveredCells.add(pos)
+                                )
+                            } else {
                                 coveredCells.add(pos)
-                            )
+                            }
                         }
                     }
 

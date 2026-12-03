@@ -27,6 +27,10 @@ class FakeLevelRepository(
     override suspend fun getPacks(): List<com.example.colorlink.domain.model.LevelPack> {
         return getPackIds().map { com.example.colorlink.domain.model.LevelPack(it, it.replaceFirstChar { c -> c.uppercase() }) }
     }
+
+    override suspend fun getDailyLevel(epochDay: Long): Level {
+        return levels.values.firstOrNull { it.packId == "daily" } ?: levels.values.first()
+    }
 }
 
 class FakeProgressRepository : ProgressRepository {

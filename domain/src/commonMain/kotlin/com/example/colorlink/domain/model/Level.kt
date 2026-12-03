@@ -7,6 +7,7 @@ data class Level(
     val rows: Int,
     val columns: Int,
     val dots: List<Dot>,
+    val difficulty: String? = null,
     val blockedCells: List<BoardPosition> = emptyList(),
     val optimalMoves: Int? = null,
     val parSeconds: Int? = null,

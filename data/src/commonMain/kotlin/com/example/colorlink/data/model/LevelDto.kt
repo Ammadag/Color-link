@@ -8,6 +8,7 @@ data class LevelPackDto(
     val title: String? = null,
     val description: String? = null,
     val unlockAfter: String? = null,
+    val startDate: String? = null,
     val schemaVersion: Int? = null,
     val levels: List<LevelDto>
 )
@@ -22,7 +23,17 @@ data class LevelDto(
     val starRules: StarRulesDto? = null,
     val parSeconds: Int? = null,
     val difficultyRating: Int? = null,
+    val date: String? = null,
+    val mixers: List<MixerDto>? = null,
     val solution: List<SolutionPathDto>? = null
+)
+
+@Serializable
+data class MixerDto(
+    val id: String,
+    val output: String,
+    val inputs: List<String>,
+    val position: PositionDto
 )
 
 @Serializable

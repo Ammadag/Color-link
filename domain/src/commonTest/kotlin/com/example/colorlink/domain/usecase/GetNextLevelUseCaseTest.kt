@@ -25,6 +25,10 @@ class FakeLevelRepositoryForNav(
     override suspend fun getPacks(): List<LevelPack> {
         return getPackIds().map { LevelPack(it, it) }
     }
+
+    override suspend fun getDailyLevel(epochDay: Long): Level {
+        return packs.values.flatten().firstOrNull { it.packId == "daily" } ?: packs.values.flatten().first()
+    }
 }
 
 class GetNextLevelUseCaseTest {

@@ -9,4 +9,5 @@ object Economy {
     const val DAILY_FREE_HINTS = 1           // claimable once per calendar day
     const val STREAK_MILESTONE_DAYS = 7
     const val STREAK_MILESTONE_COINS = 100   // every 7th consecutive day
+    const val DAILY_PUZZLE_COINS = 30         // first solve of today's daily puzzle
 }

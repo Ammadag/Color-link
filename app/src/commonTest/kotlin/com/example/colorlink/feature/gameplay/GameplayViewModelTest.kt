@@ -23,6 +23,7 @@ import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
 import com.example.colorlink.domain.usecase.UpdateLinkIqUseCase
+import com.example.colorlink.domain.usecase.UpdateStreakUseCase
 import com.example.colorlink.domain.usecase.UseHintUseCase
 import com.example.colorlink.domain.usecase.ValidateMoveUseCase
 import com.example.colorlink.fakes.FakeLevelRepository
@@ -106,6 +107,7 @@ class GameplayViewModelTest {
     private val saveLevelProgressUseCase = SaveLevelProgressUseCase(progressRepository, fixedClock)
     private val getNextLevelUseCase = GetNextLevelUseCase(levelRepository)
     private val getUserStatsUseCase = GetUserStatsUseCase(userStatsRepository)
+    private val updateStreakUseCase = UpdateStreakUseCase(userStatsRepository, fixedClock)
     private val fakeSettingsRepo = FakeSettingsRepositoryForGameplay()
     private val getSettingsUseCase = GetSettingsUseCase(fakeSettingsRepo)
 
@@ -129,6 +131,7 @@ class GameplayViewModelTest {
         viewModel = GameplayViewModel(
             levelRepository = levelRepository,
             progressRepository = progressRepository,
+            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -140,6 +143,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
+            updateStreakUseCase = updateStreakUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
@@ -341,6 +345,7 @@ class GameplayViewModelTest {
         val vm3 = GameplayViewModel(
             levelRepository = repo3,
             progressRepository = progressRepository,
+            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -352,6 +357,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
+            updateStreakUseCase = updateStreakUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,
@@ -398,6 +404,7 @@ class GameplayViewModelTest {
         val vm = GameplayViewModel(
             levelRepository = levelRepo,
             progressRepository = progressRepository,
+            userStatsRepository = userStatsRepository,
             startPathUseCase = startPathUseCase,
             applyCutsUseCase = applyCutsUseCase,
             validateMoveUseCase = validateMoveUseCase,
@@ -409,6 +416,7 @@ class GameplayViewModelTest {
             updateLinkIqUseCase = updateLinkIqUseCase,
             awardLevelCoinsUseCase = awardLevelCoinsUseCase,
             awardPackBonusUseCase = awardPackBonusUseCase,
+            updateStreakUseCase = updateStreakUseCase,
             buyHintUseCase = buyHintUseCase,
             interpolateCellsUseCase = interpolateCellsUseCase,
             useHintUseCase = useHintUseCase,

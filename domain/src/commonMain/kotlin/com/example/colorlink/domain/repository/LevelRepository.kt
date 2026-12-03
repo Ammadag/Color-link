@@ -8,4 +8,5 @@ interface LevelRepository {
     suspend fun getLevelsByPack(packId: String): List<Level>
     suspend fun getPackIds(): List<String>
     suspend fun getPacks(): List<LevelPack>
+    suspend fun getDailyLevel(epochDay: Long): Level
 }

@@ -13,6 +13,7 @@ import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.repository.UserStatsRepository
 import com.example.colorlink.domain.usecase.ApplyCutsUseCase
 import com.example.colorlink.domain.usecase.AwardLevelCoinsUseCase
 import com.example.colorlink.domain.usecase.AwardPackBonusUseCase
@@ -30,6 +31,7 @@ import com.example.colorlink.domain.usecase.InterpolateCellsUseCase
 import com.example.colorlink.domain.usecase.SaveLevelProgressUseCase
 import com.example.colorlink.domain.usecase.StartPathUseCase
 import com.example.colorlink.domain.usecase.UpdateLinkIqUseCase
+import com.example.colorlink.domain.usecase.UpdateStreakUseCase
 import com.example.colorlink.domain.usecase.UseHintUseCase
 import com.example.colorlink.domain.usecase.ValidateMoveUseCase
 import kotlinx.coroutines.Job
@@ -47,6 +49,7 @@ private data class HistorySnapshot(
 class GameplayViewModel(
     private val levelRepository: LevelRepository,
     private val progressRepository: ProgressRepository,
+    private val userStatsRepository: UserStatsRepository,
     private val startPathUseCase: StartPathUseCase,
     private val applyCutsUseCase: ApplyCutsUseCase,
     private val validateMoveUseCase: ValidateMoveUseCase,
@@ -58,6 +61,7 @@ class GameplayViewModel(
     private val updateLinkIqUseCase: UpdateLinkIqUseCase,
     private val awardLevelCoinsUseCase: AwardLevelCoinsUseCase,
     private val awardPackBonusUseCase: AwardPackBonusUseCase,
+    private val updateStreakUseCase: UpdateStreakUseCase,
     private val buyHintUseCase: BuyHintUseCase,
     private val interpolateCellsUseCase: InterpolateCellsUseCase,
     private val useHintUseCase: UseHintUseCase,
@@ -340,13 +344,21 @@ class GameplayViewModel(
                     difficulty = difficulty
                 )
                 val deltaInt = deltaDouble.roundToInt()
-                val coins = awardLevelCoinsUseCase(level.id, starResult.stars)
+                val isDailyFirstSolve = level.packId == "daily" && progressRepository.getLevelProgress(level.id)?.isCompleted != true
+                var coins = awardLevelCoinsUseCase(level.id, starResult.stars)
+                if (isDailyFirstSolve) {
+                    userStatsRepository.addCoins(com.example.colorlink.domain.model.Economy.DAILY_PUZZLE_COINS)
+                    coins += com.example.colorlink.domain.model.Economy.DAILY_PUZZLE_COINS
+                }
                 val newBest = saveLevelProgressUseCase(
                     levelId = level.id,
                     moves = state.value.moveCount,
                     stars = starResult.stars
                 )
                 val packBonus = awardPackBonusUseCase(level.packId)
+                if (level.packId == "daily") {
+                    updateStreakUseCase()
+                }
                 val updatedIq = getUserStatsUseCase().first().linkIq.roundToInt()
 
                 updateState {

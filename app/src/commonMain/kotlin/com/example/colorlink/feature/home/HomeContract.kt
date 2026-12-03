@@ -13,6 +13,9 @@ data class HomeState(
     val streakDays: Int = 0,
     val linkIq: Int = 100,
     val canClaimDailyHint: Boolean = false,
+    val dailyPuzzleLevelId: String? = null,
+    val dailyPuzzleDifficulty: String = "Daily",
+    val isDailyPuzzleSolved: Boolean = false,
     val unlockedWorldInfo: String = "Welcome to Color Link",
     val selectedTab: Int = 0
 )

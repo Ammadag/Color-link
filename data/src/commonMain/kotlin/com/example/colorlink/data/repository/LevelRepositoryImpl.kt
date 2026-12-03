@@ -54,23 +54,21 @@ class LevelRepositoryImpl(
         return packs
     }
 
+    override suspend fun getDailyLevel(epochDay: Long): Level {
+        val dailyLevels = getLevelsByPack("daily")
+        if (dailyLevels.isEmpty()) throw IllegalStateException("No daily levels found")
+        // "2027-01-01" epoch day is 20820
+        val startEpochDay = 20820L
+        val diff = epochDay - startEpochDay
+        val index = (diff.rem(dailyLevels.size) + dailyLevels.size).rem(dailyLevels.size).toInt()
+        return dailyLevels[index]
+    }
+
     override suspend fun getLevel(levelId: String): Level {
-        val levels = PACK_IDS.flatMap { getLevelsByPack(it) }
+        val allPacksToSearch = PACK_IDS + "daily"
+        val levels = allPacksToSearch.flatMap { getLevelsByPack(it) }
         val level = levels.find { it.id == levelId }
         if (level != null) return level
-
-        if (levelId.startsWith("daily_")) {
-            val dateStr = levelId.removePrefix("daily_")
-            val parts = dateStr.split("-")
-            if (parts.size == 3 && levels.isNotEmpty()) {
-                val year = parts[0].toIntOrNull() ?: 2026
-                val month = parts[1].toIntOrNull() ?: 1
-                val day = parts[2].toIntOrNull() ?: 1
-                val seed = year * 10000 + month * 100 + day
-                val index = (seed % levels.size + levels.size) % levels.size
-                return levels[index].copy(id = levelId, number = day)
-            }
-        }
 
         throw NoSuchElementException("Level $levelId not found")
     }

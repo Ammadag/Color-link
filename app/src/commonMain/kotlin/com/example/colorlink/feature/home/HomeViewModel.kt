@@ -3,7 +3,7 @@ package com.example.colorlink.feature.home
 import com.example.colorlink.core.mvi.StateViewModel
 import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
-import com.example.colorlink.domain.usecase.GetDailyPuzzleLevelUseCase
+import com.example.colorlink.domain.usecase.GetDailyPuzzleUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.domain.usecase.UpdateStreakUseCase
@@ -17,13 +17,12 @@ class HomeViewModel(
     private val updateStreakUseCase: UpdateStreakUseCase,
     private val getContinueLevelUseCase: GetContinueLevelUseCase,
     private val claimDailyHintUseCase: ClaimDailyHintUseCase,
-    private val getDailyPuzzleLevelUseCase: GetDailyPuzzleLevelUseCase
+    private val getDailyPuzzleUseCase: GetDailyPuzzleUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
         loadHomeData()
         observeUserStats()
-        updateStreak()
     }
 
     override fun handleIntent(intent: HomeIntent) {
@@ -42,9 +41,9 @@ class HomeViewModel(
             }
 
             HomeIntent.DailyPuzzleClicked -> {
-                launchSafely {
-                    val dailyLevel = getDailyPuzzleLevelUseCase()
-                    emitEvent(HomeEvent.NavigateToGameplay(dailyLevel.id))
+                val dailyId = state.value.dailyPuzzleLevelId
+                if (dailyId != null) {
+                    emitEvent(HomeEvent.NavigateToGameplay(dailyId))
                 }
             }
 
@@ -71,6 +70,7 @@ class HomeViewModel(
             val summary = getProgressSummaryUseCase()
             val continueLevel = getContinueLevelUseCase()
             val available = claimDailyHintUseCase.isAvailable()
+            val dailyResult = getDailyPuzzleUseCase()
 
             updateState {
                 copy(
@@ -78,6 +78,9 @@ class HomeViewModel(
                     continueLevelId = continueLevel?.id,
                     displayLevelNumber = continueLevel?.number ?: 1,
                     canClaimDailyHint = available,
+                    dailyPuzzleLevelId = dailyResult.level.id,
+                    dailyPuzzleDifficulty = dailyResult.level.difficulty ?: "Daily",
+                    isDailyPuzzleSolved = dailyResult.isSolved,
                     unlockedWorldInfo = continueLevel?.let { "Pack: ${it.packId.replaceFirstChar { c -> c.uppercase() }}" } ?: "All levels complete!"
                 )
             }
@@ -107,12 +110,6 @@ class HomeViewModel(
             if (success) {
                 updateState { copy(canClaimDailyHint = false) }
             }
-        }
-    }
-
-    private fun updateStreak() {
-        launchSafely {
-            updateStreakUseCase()
         }
     }
 }

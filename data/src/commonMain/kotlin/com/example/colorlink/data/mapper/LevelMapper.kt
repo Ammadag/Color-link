@@ -16,6 +16,7 @@ fun LevelDto.toDomain(packId: String = "classic"): Level {
         number = number,
         rows = gridSize.rows,
         columns = gridSize.columns,
+        difficulty = difficulty,
         dots = pairs.flatMap { pair ->
             val shape = pair.shape?.toDotShape()
             listOf(
