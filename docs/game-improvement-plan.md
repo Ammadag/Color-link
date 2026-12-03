@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R8, then F17 (app side), then F15 (app side)
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R8, then R9, then F17 (app side)
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R8, F17, F15**. (F1–F14, F16, F18, F20 and R0–R7 are `DONE`.)
+   **R8, R9, F17** — strictly in this order, one at a time. (F1–F16, F18, F20 and R0–R7 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -35,6 +35,8 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 10. After an item's commit, change that item's heading from `Status: READY…` to `Status: DONE (<short hash>)`
     and include this edit in the next item's commit (or a final `docs:` commit). Never change the top banner.
 8. Do not edit §3 (Decision log) or §4 (Discussion backlog).
+11. **Never skip ahead.** Do the items in the order of rule 2, even if a later one looks easier. If an item says it
+    needs another item first, it is not ready — do the earlier one first. (F15 was done before R8 and F17; see R9.)
 
 ---
 
@@ -112,6 +114,46 @@ composables").
 4. **iOS default (F18 step 5):** in `iosMain`, on first launch only (no stored value yet), if
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
+
+### R9 — Finish F15 (Daily Puzzle): wrong day, free-coin loop, missing UI (review 5, 2026-12-03) · Severity: HIGH · Status: READY
+
+Review of `125bae0` (F15). It was done before R8 and F17, out of order. The data and use-case structure are fine;
+these parts are wrong or missing:
+1. **Bug — wrong puzzle every day.** `LevelRepositoryImpl.getDailyLevel` hard-codes `startEpochDay = 20820L`, but
+   2027-01-01 is epoch day **20819** (20820 is 2027-01-02). Every day would get tomorrow's puzzle, so the weekday
+   sizes are shifted (Saturday's mixer board would appear on Friday). Fix: read the pack's `startDate` and use
+   `LocalDate.parse(startDate).toEpochDays()`; no magic number. Keep the `floorMod` wrap. **Test** in `:data`
+   (`LevelRepositoryImplTest`, real bundled `daily.json` or a small JSON with `startDate`): epoch day of
+   2027-01-01 → `daily_0001`; 2027-01-02 → `daily_0002`; for 10 dates across 2027–2028 the returned level's
+   `date` equals the requested date (map `LevelDto.date` into `Level.date: String?`). Fix the fake in
+   `GetDailyPuzzleUseCaseTest` the same way (no 20820).
+2. **Bug — free coins.** On the daily's level-complete screen "Next" goes to the next daily (`GetNextLevelUseCase`
+   finds `number + 1` in the `daily` pack). The player can play every future puzzle and collect +30 coins on each.
+   Fix: `GetNextLevelUseCase` returns `null` for `packId == "daily"`; the level-complete screen hides "Next" for
+   the daily and shows **"Come back tomorrow!"** (F15 step 7). Also, only **today's** daily pays the
+   +30 coins and updates the streak: the reward decision belongs in `:domain` (rule 3), so move it out of
+   `GameplayViewModel` into a new `AwardDailyPuzzleUseCase(levelId)` that checks the id equals
+   `GetDailyPuzzleUseCase().level.id` and that it was not completed before, then adds `DAILY_PUZZLE_COINS` and
+   calls `UpdateStreakUseCase`; returns the coins paid (0 or 30). The ViewModel only calls it.
+   **Tests:** today's daily first solve → +30 and streak updated; second solve same day → 0; another daily id →
+   0 and streak unchanged; `GetNextLevelUseCase` returns null for a daily level.
+3. **Missing UI (F15 steps 4 and 6).** `HomeScreen` does not use the new state at all.
+   - Daily card subtitle: weekday and board size, e.g. **"Friday · 8×8"** (from today's date and the level's
+     `rows`×`columns`; Saturday shows **"Saturday · 8×8 · Mix"**) — not the raw `"FRIDAY"` string. Show a ✓ and
+     "Solved" when `isDailyPuzzleSolved`.
+   - Streak: if today's daily is not solved, show **"Solve today's puzzle to keep your streak"** under the flame.
+   - Home must refresh daily state and streak when the user returns from Gameplay (reload on resume / when the
+     Home destination becomes visible again), so the ✓ appears right after solving.
+4. **Streak shows a stale number.** The stored streak only changes on a daily win, so after missing days Home still
+   shows the old count. Add a read-side rule in `:domain` (`GetUserStatsUseCase` or a small
+   `GetCurrentStreakUseCase`): if the last daily solve was before yesterday, the current streak is 0. **Test:**
+   last solve 2 days ago → 0; yesterday → stored value; today → stored value.
+5. **Notification text (F15 step 6).** `NotificationWorker` still says "Don't forget to get your streak running,
+   Play now!". Change to **"Today's Color Link puzzle is ready — keep your {n}-day streak!"**, or
+   **"Today's Color Link puzzle is ready!"** when the streak is 0.
+6. **Saturday puzzles need F17.** About one in seven daily puzzles has 2 mixers and cannot be solved until F17 is
+   done. Do not try to work around this in R9; F17 comes next. (The `MixerDto` and the `LevelContentTest` mixer
+   exceptions added in F15 stay; F17 replaces the test exceptions with the real mixer rules.)
 
 ### R8 — Hint treats a correct line drawn from the other end as wrong (review 4, 2026-12-03) · Severity: HIGH · Status: READY
 
@@ -687,7 +729,7 @@ a report.
 
 ---
 
-### F15 — Daily Puzzle · Type: FEATURE · Status: DONE (125bae0)
+### F15 — Daily Puzzle · Type: FEATURE · Status: DONE (125bae0) — incomplete; finished by R9
 
 **Decision (D6, 2026-12-02).** One puzzle per day, the same for every player, **fully offline**: 730 daily puzzles
 (two years) are generated by F13 and bundled; the day picks the puzzle.
