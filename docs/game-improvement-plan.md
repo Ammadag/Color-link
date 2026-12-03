@@ -113,7 +113,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R7 — Leftovers from R5 and R6 (review 3, 2026-12-03) · Severity: MEDIUM · Status: READY
+### R7 — Leftovers from R5 and R6 (review 3, 2026-12-03) · Severity: MEDIUM · Status: DONE (44f1dc3)
 
 Review of `de0205b` (R5) and `ffbcc1f` (R6): the code changes are correct and all tests pass, but two required
 parts were not done.
