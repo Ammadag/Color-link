@@ -63,6 +63,39 @@ class GetHintUseCaseTest {
     }
 
     @Test
+    fun correctPathDrawnInReverseIsNotWrong() {
+        val reversedRed = ColorPath(
+            color = DotColor.Red,
+            cells = listOf(BoardPosition(0, 1), BoardPosition(0, 0)),
+            isCompleted = true
+        )
+        val currentPaths = listOf(reversedRed)
+
+        val hint = useCase(level, currentPaths)
+
+        // Blue is uncompleted, so hint should be Blue, NOT Red (since Red is correct in reverse)
+        assertEquals(DotColor.Blue, hint?.color)
+    }
+
+    @Test
+    fun reversedCorrectPathsOnFullBoardGiveNoHint() {
+        val reversedRed = ColorPath(
+            color = DotColor.Red,
+            cells = listOf(BoardPosition(0, 1), BoardPosition(0, 0)),
+            isCompleted = true
+        )
+        val reversedBlue = ColorPath(
+            color = DotColor.Blue,
+            cells = listOf(BoardPosition(1, 1), BoardPosition(1, 0)),
+            isCompleted = true
+        )
+
+        val hint = useCase(level, listOf(reversedRed, reversedBlue))
+
+        assertNull(hint)
+    }
+
+    @Test
     fun returnsNullWhenAllCompletedMatchingSolutions() {
         val currentPaths = listOf(redSolution, blueSolution)
 

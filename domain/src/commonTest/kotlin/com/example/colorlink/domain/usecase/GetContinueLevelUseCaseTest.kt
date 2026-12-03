@@ -44,7 +44,8 @@ class GetContinueLevelUseCaseTest {
     @Test
     fun noProgressReturnsFirstLevelOfFirstPack() = runTest {
         val progressRepo = FakeProgressRepoForContinue()
-        val useCase = GetContinueLevelUseCase(levelRepo, progressRepo)
+        val getPacksUseCase = GetPacksWithUnlockStateUseCase(levelRepo, progressRepo)
+        val useCase = GetContinueLevelUseCase(levelRepo, getPacksUseCase, progressRepo)
 
         val result = useCase()
         assertEquals("c1", result?.id)
@@ -54,7 +55,8 @@ class GetContinueLevelUseCaseTest {
     fun firstLevelDoneReturnsSecondLevel() = runTest {
         val progressRepo = FakeProgressRepoForContinue()
         progressRepo.markCompleted("c1")
-        val useCase = GetContinueLevelUseCase(levelRepo, progressRepo)
+        val getPacksUseCase = GetPacksWithUnlockStateUseCase(levelRepo, progressRepo)
+        val useCase = GetContinueLevelUseCase(levelRepo, getPacksUseCase, progressRepo)
 
         val result = useCase()
         assertEquals("c2", result?.id)
@@ -65,7 +67,8 @@ class GetContinueLevelUseCaseTest {
         val progressRepo = FakeProgressRepoForContinue()
         progressRepo.markCompleted("c1")
         progressRepo.markCompleted("c2")
-        val useCase = GetContinueLevelUseCase(levelRepo, progressRepo)
+        val getPacksUseCase = GetPacksWithUnlockStateUseCase(levelRepo, progressRepo)
+        val useCase = GetContinueLevelUseCase(levelRepo, getPacksUseCase, progressRepo)
 
         val result = useCase()
         assertEquals("e1", result?.id)
@@ -77,7 +80,8 @@ class GetContinueLevelUseCaseTest {
         progressRepo.markCompleted("c1")
         progressRepo.markCompleted("c2")
         progressRepo.markCompleted("e1")
-        val useCase = GetContinueLevelUseCase(levelRepo, progressRepo)
+        val getPacksUseCase = GetPacksWithUnlockStateUseCase(levelRepo, progressRepo)
+        val useCase = GetContinueLevelUseCase(levelRepo, getPacksUseCase, progressRepo)
 
         val result = useCase()
         assertNull(result)

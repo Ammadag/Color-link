@@ -1,8 +1,8 @@
 package com.example.colorlink.feature.levelselection
 
 import com.example.colorlink.core.mvi.StateViewModel
-import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.usecase.GetLevelsWithProgressUseCase
+import com.example.colorlink.domain.usecase.GetPacksWithUnlockStateUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.ui.navigation.MainTab
 import kotlinx.coroutines.flow.collectLatest
@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.collectLatest
 class LevelSelectionViewModel(
     private val getLevelsWithProgressUseCase: GetLevelsWithProgressUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
-    private val levelRepository: LevelRepository
+    private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase
 ) : StateViewModel<LevelSelectionState, LevelSelectionIntent, LevelSelectionEvent>(
     LevelSelectionState()
 ) {
@@ -46,7 +46,7 @@ class LevelSelectionViewModel(
     private fun loadLevels(packId: String) {
         launchSafely {
             updateState { copy(isLoading = true) }
-            val packs = levelRepository.getPacks()
+            val packs = getPacksWithUnlockStateUseCase()
             getLevelsWithProgressUseCase(packId).collectLatest { levels ->
                 val completed = levels.count { it.progress?.isCompleted == true }
                 updateState { 
