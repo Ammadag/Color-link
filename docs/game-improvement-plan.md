@@ -77,7 +77,7 @@ prints nothing; `git log --oneline origin/main..HEAD | wc -l` is unchanged; the 
 branch afterwards. (Commit hashes in the `DONE (…)` statuses change after this rewrite; update them to the new
 hashes in R1's commit.)
 
-### R5 — Redrawing or resuming a color brings back its old path ("ghost path") · Severity: CRITICAL · Status: READY
+### R5 — Redrawing or resuming a color brings back its old path ("ghost path") · Severity: CRITICAL · Status: DONE (de0205b)
 
 Cause (an error in F20's wording, now corrected there): `dragTo` uses `history.lastOrNull()?.paths` as the
 "paths at stroke start". That undo snapshot is taken **before** `StartPath`, so it still contains the old path of
@@ -96,7 +96,7 @@ active path is the new red; complete it → exactly one red path. Resume an inco
 complete it → exactly one red path. **Tests (domain):** `ApplyCutsUseCase` never returns the active color;
 `checkWinCondition` is false when a color has two paths even if every cell is covered.
 
-### R6 — Finish F18 (color-blind mode) and remove the repository call from `GameBoard` · Severity: HIGH · Status: READY
+### R6 — Finish F18 (color-blind mode) and remove the repository call from `GameBoard` · Severity: HIGH · Status: DONE (ffbcc1f)
 
 F18 is only partly done, and `GameBoard` injects `SettingsRepository` with `koinInject()` and collects it — this
 breaks AGENTS.md ("do not perform repository calls from composables / do not resolve dependencies inside
