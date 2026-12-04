@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,9 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -53,12 +53,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.colorlink.core.ui.components.ColorLinkScaffold
-import com.example.colorlink.core.ui.components.GlassCard
+import com.example.colorlink.core.ui.components.GlassSurface
 import com.example.colorlink.core.ui.components.PrimaryGlowButton
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
+import com.example.colorlink.core.ui.theme.NeonGlass
+import com.example.colorlink.core.ui.theme.mdp
+import com.example.colorlink.core.ui.theme.msp
 
 @Composable
 fun OnboardingScreen(
@@ -86,35 +87,34 @@ fun OnboardingScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = ColorLinkTheme.spacing.gutter, vertical = ColorLinkTheme.spacing.unit * 2)
+                    .padding(horizontal = 20.mdp(), vertical = 12.mdp())
             ) {
                 TextButton(
                     onClick = { onIntent(OnboardingIntent.SkipClicked) },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    shape = ColorLinkTheme.shapes.default
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Skip",
                             style = ColorLinkTheme.typography.labelLg,
-                            color = ColorLinkTheme.colors.onSurfaceVariant.copy(alpha = 0.8f)
+                            color = NeonGlass.TextMuted
                         )
-                        Spacer(modifier = Modifier.width(ColorLinkTheme.spacing.unit))
+                        Spacer(modifier = Modifier.width(4.mdp()))
                         Icon(
                             imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = ColorLinkTheme.colors.onSurfaceVariant.copy(alpha = 0.8f),
-                            modifier = Modifier.size(20.dp)
+                            tint = NeonGlass.TextMuted,
+                            modifier = Modifier.size(20.mdp())
                         )
                     }
                 }
             }
         }
-    ) { innerModifier ->
+    ) { _ ->
         Column(
-            modifier = innerModifier
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = ColorLinkTheme.spacing.stackLg),
+                .padding(bottom = 24.mdp()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             HorizontalPager(
@@ -128,11 +128,11 @@ fun OnboardingScreen(
 
             OnboardingProgressIndicator(pagerState.currentPage, state.totalPages)
 
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
+            Spacer(modifier = Modifier.height(24.mdp()))
 
             PrimaryGlowButton(
                 text = if (pagerState.currentPage == state.totalPages - 1) "Start Playing" else "Next",
-                onClick = { 
+                onClick = {
                     if (pagerState.currentPage < state.totalPages - 1) {
                         onIntent(OnboardingIntent.NextClicked)
                     } else {
@@ -141,7 +141,7 @@ fun OnboardingScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = ColorLinkTheme.spacing.containerPadding)
+                    .padding(horizontal = 24.mdp())
             )
         }
     }
@@ -170,30 +170,31 @@ private fun OnboardingPageContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = ColorLinkTheme.spacing.containerPadding),
+            .padding(horizontal = 24.mdp()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         if (page == 3) {
-            GlassCard(
+            GlassSurface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = ColorLinkTheme.spacing.stackLg)
+                    .padding(vertical = 24.mdp()),
+                shape = RoundedCornerShape(24.mdp())
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(ColorLinkTheme.spacing.stackMd),
+                        .padding(16.mdp()),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = "Some colors look alike to me",
                         style = ColorLinkTheme.typography.bodyLg,
-                        color = ColorLinkTheme.colors.onSurface,
+                        color = NeonGlass.TextStrong,
                         modifier = Modifier.weight(1f)
                     )
-                    androidx.compose.material3.Switch(
+                    Switch(
                         checked = state.colorBlindMode,
                         onCheckedChange = { onIntent(OnboardingIntent.ToggleColorBlindMode(it)) }
                     )
@@ -208,28 +209,28 @@ private fun OnboardingPageContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.containerPadding))
+        Spacer(modifier = Modifier.height(24.mdp()))
 
         Text(
             text = title,
             style = ColorLinkTheme.typography.headlineLg.copy(
                 fontWeight = FontWeight.Bold,
-                lineHeight = 40.sp
+                lineHeight = 30.msp()
             ),
-            color = ColorLinkTheme.colors.primary,
+            color = NeonGlass.TextStrong,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
+        Spacer(modifier = Modifier.height(12.mdp()))
 
         Text(
             text = description,
             style = ColorLinkTheme.typography.bodyMd.copy(
-                lineHeight = 24.sp
+                lineHeight = 19.msp()
             ),
-            color = ColorLinkTheme.colors.onSurfaceVariant.copy(alpha = 0.8f),
+            color = NeonGlass.TextMuted,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = ColorLinkTheme.spacing.stackMd)
+            modifier = Modifier.padding(horizontal = 16.mdp())
         )
     }
 }
@@ -239,7 +240,7 @@ private fun OnboardingHeroIllustration(page: Int) {
     val cyan = ColorLinkTheme.colors.gameCyan
     val purple = ColorLinkTheme.colors.gamePurple
     val yellow = ColorLinkTheme.colors.gameYellow
-    
+
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val glowAlpha by infiniteTransition.animateFloat(
         initialValue = 0.4f,
@@ -260,133 +261,111 @@ private fun OnboardingHeroIllustration(page: Int) {
         )
     }
 
-    Box(
-        modifier = Modifier
-            .size(width = 320.dp, height = 300.dp)
-            .clip(ColorLinkTheme.shapes.large)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), ColorLinkTheme.shapes.large),
-        contentAlignment = Alignment.Center
+    GlassSurface(
+        modifier = Modifier.size(width = 320.mdp(), height = 260.mdp()),
+        shape = RoundedCornerShape(28.mdp()),
+        strong = true
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val gridCount = 8
-            val stepX = size.width / gridCount
-            val stepY = size.height / gridCount
-            
-            for (i in 0..gridCount) {
-                drawLine(
-                    color = Color.White.copy(alpha = 0.02f),
-                    start = Offset(i * stepX, 0f),
-                    end = Offset(i * stepX, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = 0.02f),
-                    start = Offset(0f, i * stepY),
-                    end = Offset(size.width, i * stepY),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 240.dp, height = 140.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val startDot = Offset(size.width * 0.2f, size.height * 0.6f)
-                    val endDot = Offset(size.width * 0.8f, size.height * 0.4f)
-                    
-                    val curvePath = Path().apply {
-                        moveTo(startDot.x, startDot.y)
-                        when(page) {
-                            0 -> cubicTo(
-                                x1 = size.width * 0.4f, y1 = size.height * 0.2f,
-                                x2 = size.width * 0.6f, y2 = size.height * 0.9f,
-                                x3 = endDot.x, y3 = endDot.y
-                            )
-                            1 -> cubicTo(
-                                x1 = size.width * 0.3f, y1 = size.height * 0.8f,
-                                x2 = size.width * 0.7f, y2 = size.height * 0.2f,
-                                x3 = endDot.x, y3 = endDot.y
-                            )
-                            else -> lineTo(endDot.x, endDot.y)
-                        }
-                    }
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val gridCount = 8
+                val stepX = size.width / gridCount
+                val stepY = size.height / gridCount
 
-                    val pathMeasure = PathMeasure()
-                    pathMeasure.setPath(curvePath, false)
-                    val length = pathMeasure.length
-                    val partialPath = Path()
-                    pathMeasure.getSegment(0f, length * pathProgress.value, partialPath, true)
-
-                    val color1 = if (page == 1) yellow else cyan
-                    val color2 = purple
-
-                    drawPath(
-                        path = partialPath,
-                        brush = Brush.linearGradient(listOf(color1, color2)),
-                        style = Stroke(
-                            width = 14.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        ),
-                        alpha = 0.5f
+                for (i in 0..gridCount) {
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.02f),
+                        start = Offset(i * stepX, 0f),
+                        end = Offset(i * stepX, size.height),
+                        strokeWidth = 1f
                     )
-
-                    drawPath(
-                        path = partialPath,
-                        color = Color.White.copy(alpha = 0.9f),
-                        style = Stroke(
-                            width = 4.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.02f),
+                        start = Offset(0f, i * stepY),
+                        end = Offset(size.width, i * stepY),
+                        strokeWidth = 1f
                     )
-
-                    drawCircle(color = color1, radius = 16.dp.toPx(), center = startDot)
-                    drawCircle(color = color1.copy(alpha = 0.4f * glowAlpha), radius = 32.dp.toPx(), center = startDot)
-
-                    drawCircle(color = color2, radius = 16.dp.toPx(), center = endDot)
-                    drawCircle(color = color2.copy(alpha = 0.4f * glowAlpha), radius = 32.dp.toPx(), center = endDot)
                 }
             }
 
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier.size(width = 240.mdp(), height = 140.mdp()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val startDot = Offset(size.width * 0.2f, size.height * 0.6f)
+                        val endDot = Offset(size.width * 0.8f, size.height * 0.4f)
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val curvePath = Path().apply {
+                            moveTo(startDot.x, startDot.y)
+                            when (page) {
+                                0 -> cubicTo(
+                                    x1 = size.width * 0.4f, y1 = size.height * 0.2f,
+                                    x2 = size.width * 0.6f, y2 = size.height * 0.9f,
+                                    x3 = endDot.x, y3 = endDot.y
+                                )
+                                1 -> cubicTo(
+                                    x1 = size.width * 0.3f, y1 = size.height * 0.8f,
+                                    x2 = size.width * 0.7f, y2 = size.height * 0.2f,
+                                    x3 = endDot.x, y3 = endDot.y
+                                )
+                                else -> lineTo(endDot.x, endDot.y)
+                            }
+                        }
+
+                        val pathMeasure = PathMeasure()
+                        pathMeasure.setPath(curvePath, false)
+                        val length = pathMeasure.length
+                        val partialPath = Path()
+                        pathMeasure.getSegment(0f, length * pathProgress.value, partialPath, true)
+
+                        val color1 = if (page == 1) yellow else cyan
+                        val color2 = purple
+
+                        drawPath(
+                            path = partialPath,
+                            brush = Brush.linearGradient(listOf(color1, color2)),
+                            style = Stroke(
+                                width = 14f,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            ),
+                            alpha = 0.5f
+                        )
+
+                        drawPath(
+                            path = partialPath,
+                            color = Color.White.copy(alpha = 0.9f),
+                            style = Stroke(
+                                width = 4f,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+                        )
+
+                        drawCircle(color = color1, radius = 16f, center = startDot)
+                        drawCircle(color = color1.copy(alpha = 0.4f * glowAlpha), radius = 32f, center = startDot)
+
+                        drawCircle(color = color2, radius = 16f, center = endDot)
+                        drawCircle(color = color2.copy(alpha = 0.4f * glowAlpha), radius = 32f, center = endDot)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.mdp()))
+
                 Text(
                     text = "COLOR LINK",
                     style = ColorLinkTheme.typography.headlineMd.copy(
-                        letterSpacing = 4.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White
-                )
-                
-                Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackSm))
-                
-                Box(
-                    modifier = Modifier
-                        .width(140.dp)
-                        .height(4.dp)
-                        .blur(8.dp)
-                        .background(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    cyan.copy(alpha = 0.8f),
-                                    purple.copy(alpha = 0.8f),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = CircleShape
-                        )
+                    color = NeonGlass.TextStrong
                 )
             }
         }
@@ -396,21 +375,21 @@ private fun OnboardingHeroIllustration(page: Int) {
 @Composable
 private fun OnboardingProgressIndicator(current: Int, total: Int) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(ColorLinkTheme.spacing.stackSm),
+        horizontalArrangement = Arrangement.spacedBy(8.mdp()),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(total) { index ->
             val isSelected = index == current
             val width by animateDpAsState(
-                targetValue = if (isSelected) 36.dp else 12.dp,
+                targetValue = if (isSelected) 36.mdp() else 12.mdp(),
                 label = "width",
                 animationSpec = tween(400, easing = FastOutSlowInEasing)
             )
             val color = if (isSelected) ColorLinkTheme.colors.primary else Color.White.copy(alpha = 0.15f)
-            
+
             Box(
                 modifier = Modifier
-                    .size(width = width, height = 8.dp)
+                    .size(width = width, height = 8.mdp())
                     .clip(CircleShape)
                     .background(color)
             )

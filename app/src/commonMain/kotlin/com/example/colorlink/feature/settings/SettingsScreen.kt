@@ -2,8 +2,10 @@ package com.example.colorlink.feature.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,20 +14,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -34,14 +34,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import com.example.colorlink.core.ui.components.ColorLinkScaffold
-import com.example.colorlink.core.ui.components.GlassCard
+import com.example.colorlink.core.ui.components.CurrencyPill
+import com.example.colorlink.core.ui.components.CurrencyPillType
+import com.example.colorlink.core.ui.components.GlassSurface
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
-import com.example.colorlink.core.ui.theme.sdp
-import com.example.colorlink.core.ui.theme.ssp
+import com.example.colorlink.core.ui.theme.NeonGlass
+import com.example.colorlink.core.ui.theme.mdp
+import com.example.colorlink.feature.settings.SettingsState
 import com.example.colorlink.ui.components.ColorLinkMainBottomNavBar
-import com.example.colorlink.ui.components.ColorLinkMainTopBar
 import com.example.colorlink.ui.navigation.MainTab
 
 @Composable
@@ -52,139 +53,143 @@ fun SettingsScreen(
 ) {
     ColorLinkScaffold(
         modifier = modifier,
-        topBar = {
-            ColorLinkMainTopBar(
-                title = "Settings",
-                coins = state.coins,
-                hints = state.hints,
-                showLogo = false,
-                navigationIcon = {
-                    IconButton(onClick = { onIntent(SettingsIntent.BackClicked) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = ColorLinkTheme.colors.onSurface
-                        )
-                    }
-                }
-            )
-        },
         bottomBar = {
             ColorLinkMainBottomNavBar(
                 currentTab = MainTab.Settings,
                 onTabClick = { tab -> onIntent(SettingsIntent.TabClicked(tab)) }
             )
         }
-    ) { innerModifier ->
-        Column(
-            modifier = innerModifier
+    ) { _ ->
+        LazyColumn(
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = ColorLinkTheme.spacing.containerPadding)
-                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.mdp()),
+            verticalArrangement = Arrangement.spacedBy(12.mdp()),
+            contentPadding = PaddingValues(top = 16.mdp(), bottom = 104.mdp())
         ) {
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
+            // Header
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.mdp()),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Settings",
+                        style = ColorLinkTheme.typography.headlineLg,
+                        color = NeonGlass.TextStrong
+                    )
 
-            Text(
-                text = "Settings",
-                style = ColorLinkTheme.typography.displayLg.copy(fontSize = 27.ssp()),
-                color = ColorLinkTheme.colors.onSurface,
-                fontWeight = FontWeight.Bold
-            )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.mdp())) {
+                        CurrencyPill(type = CurrencyPillType.Coin, value = "${state.coins}")
+                        CurrencyPill(type = CurrencyPillType.Hint, value = "${state.hints}")
+                    }
+                }
+            }
 
-            Text(
-                text = "Customize your puzzle experience.",
-                style = ColorLinkTheme.typography.bodyMd,
-                color = ColorLinkTheme.colors.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackLg))
+            // Subtitle
+            item {
+                Text(
+                    text = "Customize your puzzle experience.",
+                    style = ColorLinkTheme.typography.bodyMd,
+                    color = NeonGlass.TextMuted
+                )
+            }
 
             // FEEDBACK SECTION
-            SettingsSection(title = "FEEDBACK") {
-                SettingsToggleItem(
-                    icon = Icons.AutoMirrored.Filled.VolumeUp,
-                    label = "Sound Effects",
-                    enabled = state.settings.soundEnabled,
-                    onToggle = { onIntent(SettingsIntent.ToggleSound(it)) }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
-                SettingsToggleItem(
-                    icon = Icons.Default.MusicNote,
-                    label = "Background Music",
-                    enabled = state.settings.musicEnabled,
-                    onToggle = { onIntent(SettingsIntent.ToggleMusic(it)) }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
-                SettingsToggleItem(
-                    icon = Icons.Default.Vibration,
-                    label = "Haptic Feedback",
-                    enabled = state.settings.hapticsEnabled,
-                    onToggle = { onIntent(SettingsIntent.ToggleHaptics(it)) }
-                )
+            item {
+                SettingsSection(title = "FEEDBACK") {
+                    SettingsToggleItem(
+                        icon = Icons.AutoMirrored.Filled.VolumeUp,
+                        label = "Sound Effects",
+                        enabled = state.settings.soundEnabled,
+                        onToggle = { onIntent(SettingsIntent.ToggleSound(it)) }
+                    )
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
+                    SettingsToggleItem(
+                        icon = Icons.Default.MusicNote,
+                        label = "Background Music",
+                        enabled = state.settings.musicEnabled,
+                        onToggle = { onIntent(SettingsIntent.ToggleMusic(it)) }
+                    )
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
+                    SettingsToggleItem(
+                        icon = Icons.Default.Vibration,
+                        label = "Haptic Feedback",
+                        enabled = state.settings.hapticsEnabled,
+                        onToggle = { onIntent(SettingsIntent.ToggleHaptics(it)) }
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
 
             // GAMEPLAY SECTION
-            SettingsSection(title = "GAMEPLAY") {
-                SettingsToggleItem(
-                    icon = Icons.Default.Visibility,
-                    label = "Color-blind mode",
-                    enabled = state.settings.colorBlindMode,
-                    onToggle = { onIntent(SettingsIntent.ToggleColorBlindMode(it)) }
-                )
+            item {
+                SettingsSection(title = "GAMEPLAY") {
+                    SettingsToggleItem(
+                        icon = Icons.Default.Visibility,
+                        label = "Color-blind mode",
+                        enabled = state.settings.colorBlindMode,
+                        onToggle = { onIntent(SettingsIntent.ToggleColorBlindMode(it)) }
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.stackMd))
 
             // GENERAL SECTION
-            SettingsSection(title = "GENERAL") {
-                SettingsToggleItem(
-                    icon = Icons.Default.NotificationsNone,
-                    label = "Notifications",
-                    enabled = state.settings.notificationsEnabled,
-                    onToggle = { onIntent(SettingsIntent.ToggleNotifications(it)) }
-                )
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.sdp())
-                SettingsClickItem(
-                    icon = Icons.Default.Public,
-                    label = "Language",
-                    value = state.settings.language,
-                    onClick = { /* Show language selector */ }
-                )
+            item {
+                SettingsSection(title = "GENERAL") {
+                    SettingsToggleItem(
+                        icon = Icons.Default.NotificationsNone,
+                        label = "Notifications",
+                        enabled = state.settings.notificationsEnabled,
+                        onToggle = { onIntent(SettingsIntent.ToggleNotifications(it)) }
+                    )
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
+                    SettingsClickItem(
+                        icon = Icons.Default.Public,
+                        label = "Language",
+                        value = state.settings.language,
+                        onClick = { /* Show language selector */ }
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.sdp()))
+            // Footer
+            item {
+                Spacer(modifier = Modifier.height(12.mdp()))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Privacy Policy",
+                        style = ColorLinkTheme.typography.labelSm,
+                        color = NeonGlass.TextMuted,
+                        modifier = Modifier.clickable { }
+                    )
+                    Spacer(modifier = Modifier.width(16.mdp()))
+                    Text(
+                        text = "Terms of Service",
+                        style = ColorLinkTheme.typography.labelSm,
+                        color = NeonGlass.TextMuted,
+                        modifier = Modifier.clickable { }
+                    )
+                }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "Privacy Policy",
-                    style = ColorLinkTheme.typography.labelSm,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.clickable { }
-                )
-                Spacer(modifier = Modifier.width(ColorLinkTheme.spacing.stackMd))
-                Text(
-                    text = "Terms of Service",
-                    style = ColorLinkTheme.typography.labelSm,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.clickable { }
-                )
+                Spacer(modifier = Modifier.height(8.mdp()))
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "VERSION 1.0.4",
+                        style = ColorLinkTheme.typography.labelSm,
+                        color = NeonGlass.TextFaint
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(7.sdp()))
-
-            Text(
-                text = "VERSION 1.0.4",
-                style = ColorLinkTheme.typography.labelSm,
-                color = Color.White.copy(alpha = 0.3f),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            Spacer(modifier = Modifier.height(83.sdp())) // Space for bottom bar
         }
     }
 }
@@ -197,16 +202,18 @@ private fun SettingsSection(
     Column {
         Text(
             text = title,
-            style = ColorLinkTheme.typography.labelLg,
-            color = ColorLinkTheme.colors.gameCyan,
-            letterSpacing = 1.ssp(),
-            modifier = Modifier.padding(start = 10.sdp(), bottom = 7.sdp())
+            style = ColorLinkTheme.typography.labelSm,
+            color = NeonGlass.Lavender,
+            modifier = Modifier.padding(start = 12.mdp(), bottom = 8.mdp())
         )
-        GlassCard(
+        GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = ColorLinkTheme.shapes.large
+            shape = RoundedCornerShape(24.mdp())
         ) {
-            Column(content = content)
+            Column(
+                modifier = Modifier.padding(horizontal = 16.mdp()),
+                content = content
+            )
         }
     }
 }
@@ -221,7 +228,7 @@ private fun SettingsToggleItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 10.sdp()),
+            .height(56.mdp()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -229,14 +236,14 @@ private fun SettingsToggleItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
-                modifier = Modifier.size(17.sdp())
+                tint = NeonGlass.TextMuted,
+                modifier = Modifier.size(20.mdp())
             )
-            Spacer(modifier = Modifier.width(13.sdp()))
+            Spacer(modifier = Modifier.width(14.mdp()))
             Text(
                 text = label,
                 style = ColorLinkTheme.typography.bodyLg,
-                color = Color.White
+                color = NeonGlass.TextStrong
             )
         }
         Switch(
@@ -244,7 +251,7 @@ private fun SettingsToggleItem(
             onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = ColorLinkTheme.colors.primary,
+                checkedTrackColor = NeonGlass.AccentBottom,
                 uncheckedThumbColor = Color.White.copy(alpha = 0.4f),
                 uncheckedTrackColor = Color.White.copy(alpha = 0.1f),
                 uncheckedBorderColor = Color.Transparent
@@ -263,8 +270,8 @@ private fun SettingsClickItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 13.sdp()),
+            .height(56.mdp())
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -272,28 +279,28 @@ private fun SettingsClickItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
-                modifier = Modifier.size(17.sdp())
+                tint = NeonGlass.TextMuted,
+                modifier = Modifier.size(20.mdp())
             )
-            Spacer(modifier = Modifier.width(13.sdp()))
+            Spacer(modifier = Modifier.width(14.mdp()))
             Text(
                 text = label,
                 style = ColorLinkTheme.typography.bodyLg,
-                color = Color.White
+                color = NeonGlass.TextStrong
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = value,
                 style = ColorLinkTheme.typography.bodyMd,
-                color = Color.White.copy(alpha = 0.5f)
+                color = NeonGlass.TextMuted
             )
-            Spacer(modifier = Modifier.width(7.sdp()))
+            Spacer(modifier = Modifier.width(6.mdp()))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.3f),
-                modifier = Modifier.size(13.sdp())
+                tint = NeonGlass.TextMuted,
+                modifier = Modifier.size(18.mdp())
             )
         }
     }
