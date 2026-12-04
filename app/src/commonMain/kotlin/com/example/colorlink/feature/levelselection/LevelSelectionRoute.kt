@@ -8,6 +8,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun LevelSelectionRoute(
+    initialPackId: String? = null,
     onNavigateToGameplay: (String) -> Unit,
     onNavigateToHome: () -> Unit,
     onNavigateToSettings: () -> Unit,
@@ -16,8 +17,12 @@ fun LevelSelectionRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.handleIntent(LevelSelectionIntent.LoadLevels)
+    LaunchedEffect(initialPackId) {
+        if (initialPackId != null) {
+            viewModel.handleIntent(LevelSelectionIntent.PackSelected(initialPackId))
+        } else {
+            viewModel.handleIntent(LevelSelectionIntent.LoadLevels)
+        }
     }
 
     LaunchedEffect(Unit) {

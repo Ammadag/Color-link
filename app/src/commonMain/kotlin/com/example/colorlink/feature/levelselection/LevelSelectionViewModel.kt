@@ -1,10 +1,9 @@
 package com.example.colorlink.feature.levelselection
 
 import com.example.colorlink.core.mvi.StateViewModel
-import com.example.colorlink.domain.repository.LevelRepository
-import com.example.colorlink.domain.repository.ProgressRepository
 import com.example.colorlink.domain.repository.SettingsRepository
 import com.example.colorlink.domain.usecase.GetLevelsWithProgressUseCase
+import com.example.colorlink.domain.usecase.GetPackProgressUseCase
 import com.example.colorlink.domain.usecase.GetPacksWithUnlockStateUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.ui.navigation.MainTab
@@ -16,8 +15,7 @@ class LevelSelectionViewModel(
     private val getUserStatsUseCase: GetUserStatsUseCase,
     private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase,
     private val settingsRepository: SettingsRepository,
-    private val levelRepository: LevelRepository,
-    private val progressRepository: ProgressRepository
+    private val getPackProgressUseCase: GetPackProgressUseCase
 ) : StateViewModel<LevelSelectionState, LevelSelectionIntent, LevelSelectionEvent>(
     LevelSelectionState()
 ) {
@@ -60,27 +58,24 @@ class LevelSelectionViewModel(
                 }
             }
             val packs = getPacksWithUnlockStateUseCase()
-            val allProgress = progressRepository.getAllProgress().associateBy { it.levelId }
-
             val completedPacks = mutableSetOf<String>()
             for (p in packs) {
-                val pLevels = levelRepository.getLevelsByPack(p.id)
-                if (pLevels.isNotEmpty() && pLevels.all { allProgress[it.id]?.isCompleted == true }) {
+                val prog = getPackProgressUseCase(p.id)
+                if (prog.isComplete) {
                     completedPacks.add(p.id)
                 }
             }
 
             getLevelsWithProgressUseCase(packId).collectLatest { levels ->
-                val completed = levels.count { it.progress?.isCompleted == true }
-                val stars = levels.sumOf { it.progress?.stars ?: 0 }
+                val currentPackProgress = getPackProgressUseCase(packId)
                 updateState {
                     copy(
                         isLoading = false,
                         packs = packs,
                         levels = levels,
-                        completedCount = completed,
-                        totalCount = levels.size,
-                        starsEarned = stars,
+                        completedCount = currentPackProgress.solved,
+                        totalCount = currentPackProgress.total,
+                        starsEarned = currentPackProgress.stars,
                         completedPackIds = completedPacks
                     )
                 }

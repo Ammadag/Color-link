@@ -24,7 +24,6 @@ data class HomeState(
     val dailyPuzzleDifficulty: String = "Daily",
     val isDailyPuzzleSolved: Boolean = false,
     val showMixLabBadge: Boolean = false,
-    val unlockedWorldInfo: String = "Welcome to Color Link",
     val selectedTab: Int = 0
 )
 
@@ -32,6 +31,7 @@ sealed interface HomeIntent {
     data object Refresh : HomeIntent
     data object PlayClicked : HomeIntent
     data object LevelSelectionClicked : HomeIntent
+    data object MixLabClicked : HomeIntent
     data object DailyPuzzleClicked : HomeIntent
     data object ClaimDailyHintClicked : HomeIntent
     data object SettingsClicked : HomeIntent
@@ -40,7 +40,7 @@ sealed interface HomeIntent {
 
 sealed interface HomeEvent {
     data class NavigateToGameplay(val levelId: String) : HomeEvent
-    data object NavigateToLevelSelection : HomeEvent
+    data class NavigateToLevelSelection(val packId: String? = null) : HomeEvent
     data object NavigateToDailyPuzzle : HomeEvent
     data object NavigateToSettings : HomeEvent
 }

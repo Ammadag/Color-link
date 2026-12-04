@@ -11,7 +11,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeRoute(
     onNavigateToGameplay: (String) -> Unit,
-    onNavigateToLevelSelection: () -> Unit,
+    onNavigateToLevelSelection: (String?) -> Unit,
     onNavigateToDailyPuzzle: () -> Unit,
     onNavigateToSettings: () -> Unit,
     viewModel: HomeViewModel = koinViewModel()
@@ -26,7 +26,7 @@ fun HomeRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is HomeEvent.NavigateToGameplay -> onNavigateToGameplay(event.levelId)
-                HomeEvent.NavigateToLevelSelection -> onNavigateToLevelSelection()
+                is HomeEvent.NavigateToLevelSelection -> onNavigateToLevelSelection(event.packId)
                 HomeEvent.NavigateToDailyPuzzle -> onNavigateToDailyPuzzle()
                 HomeEvent.NavigateToSettings -> onNavigateToSettings()
             }

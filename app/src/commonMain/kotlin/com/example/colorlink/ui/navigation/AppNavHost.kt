@@ -53,7 +53,7 @@ fun AppNavHost(
                 onNavigateToGameplay = { levelId ->
                     navController.navigate(AppDestination.Gameplay(levelId))
                 },
-                onNavigateToLevelSelection = {
+                onNavigateToLevelSelection = { packId ->
                     navController.navigate(AppDestination.LevelSelection) {
                         launchSingleTop = true
                     }

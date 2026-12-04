@@ -269,7 +269,7 @@ fun GameBoard(
                             outputColor = dot.color,
                             inputColors = dot.inputs,
                             isFilled = isFilled,
-                            size = cellSizeDp * 0.80f
+                            size = cellSizeDp
                         )
                     } else {
                         DotNode(

@@ -1,12 +1,11 @@
 package com.example.colorlink.feature.home
 
 import com.example.colorlink.core.mvi.StateViewModel
-import com.example.colorlink.domain.repository.LevelRepository
-import com.example.colorlink.domain.repository.ProgressRepository
 import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
 import com.example.colorlink.domain.usecase.GetCurrentStreakUseCase
 import com.example.colorlink.domain.usecase.GetDailyPuzzleUseCase
+import com.example.colorlink.domain.usecase.GetPackProgressUseCase
 import com.example.colorlink.domain.usecase.GetPacksWithUnlockStateUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
 import com.example.colorlink.domain.usecase.GetSettingsUseCase
@@ -25,8 +24,7 @@ class HomeViewModel(
     private val getCurrentStreakUseCase: GetCurrentStreakUseCase,
     private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase,
     private val getSettingsUseCase: GetSettingsUseCase,
-    private val levelRepository: LevelRepository,
-    private val progressRepository: ProgressRepository
+    private val getPackProgressUseCase: GetPackProgressUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -42,12 +40,16 @@ class HomeViewModel(
                 if (continueId != null) {
                     emitEvent(HomeEvent.NavigateToGameplay(continueId))
                 } else {
-                    emitEvent(HomeEvent.NavigateToLevelSelection)
+                    emitEvent(HomeEvent.NavigateToLevelSelection())
                 }
             }
 
             HomeIntent.LevelSelectionClicked -> {
-                emitEvent(HomeEvent.NavigateToLevelSelection)
+                emitEvent(HomeEvent.NavigateToLevelSelection())
+            }
+
+            HomeIntent.MixLabClicked -> {
+                emitEvent(HomeEvent.NavigateToLevelSelection(packId = "mixlab"))
             }
 
             HomeIntent.DailyPuzzleClicked -> {
@@ -68,7 +70,7 @@ class HomeViewModel(
             is HomeIntent.TabClicked -> {
                 when (intent.tab) {
                     MainTab.Home -> loadHomeData()
-                    MainTab.Levels -> emitEvent(HomeEvent.NavigateToLevelSelection)
+                    MainTab.Levels -> emitEvent(HomeEvent.NavigateToLevelSelection())
                     MainTab.Settings -> emitEvent(HomeEvent.NavigateToSettings)
                 }
             }
@@ -95,14 +97,14 @@ class HomeViewModel(
             var dots = emptyList<com.example.colorlink.domain.model.Dot>()
 
             if (continueLevel != null) {
-                packTitle = continueLevel.packId.replaceFirstChar { it.uppercase() }
+                val packInfo = packs.find { it.id == continueLevel.packId }
+                packTitle = packInfo?.title ?: continueLevel.packId.replaceFirstChar { it.uppercase() }
                 rows = continueLevel.rows
                 cols = continueLevel.columns
                 dots = continueLevel.dots
-                val packLevels = levelRepository.getLevelsByPack(continueLevel.packId)
-                val allProgress = progressRepository.getAllProgress().associateBy { it.levelId }
-                solved = packLevels.count { allProgress[it.id]?.isCompleted == true }
-                total = packLevels.size
+                val packProg = getPackProgressUseCase(continueLevel.packId)
+                solved = packProg.solved
+                total = packProg.total
             }
 
             val weekdayName = dailyResult.level.difficulty?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Daily"
@@ -125,8 +127,7 @@ class HomeViewModel(
                     dailyPuzzleDifficulty = diffSubtitle,
                     isDailyPuzzleSolved = dailyResult.isSolved,
                     showMixLabBadge = showBadge,
-                    streakDays = currentStreak,
-                    unlockedWorldInfo = continueLevel?.let { "Pack: ${it.packId.replaceFirstChar { c -> c.uppercase() }}" } ?: "All levels complete!"
+                    streakDays = currentStreak
                 )
             }
         }

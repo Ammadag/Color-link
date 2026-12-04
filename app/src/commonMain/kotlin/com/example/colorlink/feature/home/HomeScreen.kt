@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,9 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CardGiftcard
@@ -66,186 +66,181 @@ fun HomeScreen(
             )
         }
     ) { _ ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.mdp()),
-            verticalArrangement = Arrangement.spacedBy(12.mdp()),
-            contentPadding = PaddingValues(top = 16.mdp(), bottom = 104.mdp())
+                .padding(horizontal = 20.mdp())
+                .verticalScroll(rememberScrollState())
+                .padding(top = 16.mdp()),
+            verticalArrangement = Arrangement.spacedBy(12.mdp())
         ) {
             // 1. Header
-            item {
-                HomeHeader(
-                    coins = state.coins,
-                    hints = state.hints
-                )
-            }
+            HomeHeader(
+                coins = state.coins,
+                hints = state.hints
+            )
 
             // 2. Continue Card
-            item {
-                HomeContinueCard(
-                    continueLevelId = state.continueLevelId,
-                    levelNumber = state.displayLevelNumber,
-                    packTitle = state.continuePackTitle,
-                    rows = state.continueRows,
-                    cols = state.continueCols,
-                    solved = state.continuePackSolved,
-                    total = state.continuePackTotal,
-                    dots = state.continueDots,
-                    onClick = { onIntent(HomeIntent.PlayClicked) }
-                )
-            }
+            HomeContinueCard(
+                continueLevelId = state.continueLevelId,
+                levelNumber = state.displayLevelNumber,
+                packTitle = state.continuePackTitle,
+                rows = state.continueRows,
+                cols = state.continueCols,
+                solved = state.continuePackSolved,
+                total = state.continuePackTotal,
+                dots = state.continueDots,
+                onClick = { onIntent(HomeIntent.PlayClicked) }
+            )
 
             // 3. Two Cards in a Row (Daily & Streak)
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.mdp())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.mdp())
+            ) {
+                // Daily Puzzle Card
+                GlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(130.mdp()),
+                    shape = RoundedCornerShape(24.mdp()),
+                    onClick = { onIntent(HomeIntent.DailyPuzzleClicked) }
                 ) {
-                    // Daily Puzzle Card
-                    GlassSurface(
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(130.mdp()),
-                        shape = RoundedCornerShape(24.mdp()),
-                        onClick = { onIntent(HomeIntent.DailyPuzzleClicked) }
+                            .fillMaxSize()
+                            .padding(14.mdp())
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(14.mdp())
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.SpaceBetween
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.Top
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.mdp())
+                                        .clip(RoundedCornerShape(12.mdp()))
+                                        .background(Color(0xFF14B8E6).copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.mdp())
-                                            .clip(RoundedCornerShape(12.mdp()))
-                                            .background(Color(0xFF14B8E6).copy(alpha = 0.14f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Nightlight,
-                                            contentDescription = null,
-                                            tint = Color(0xFF7FE9FF),
-                                            modifier = Modifier.size(20.mdp())
-                                        )
-                                    }
-
-                                    if (state.isDailyPuzzleSolved) {
-                                        Text(
-                                            text = "✓",
-                                            style = ColorLinkTheme.typography.number.copy(fontSize = 18.msp()),
-                                            color = NeonGlass.Positive
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "+30",
-                                            style = ColorLinkTheme.typography.number.copy(fontSize = 16.msp()),
-                                            color = NeonGlass.Gold
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.Nightlight,
+                                        contentDescription = null,
+                                        tint = Color(0xFF7FE9FF),
+                                        modifier = Modifier.size(20.mdp())
+                                    )
                                 }
 
-                                Column {
+                                if (state.isDailyPuzzleSolved) {
                                     Text(
-                                        text = "Daily puzzle",
-                                        style = ColorLinkTheme.typography.titleMd,
-                                        color = NeonGlass.TextStrong
+                                        text = "✓",
+                                        style = ColorLinkTheme.typography.number.copy(fontSize = 18.msp()),
+                                        color = NeonGlass.Positive
                                     )
+                                } else {
                                     Text(
-                                        text = if (state.isDailyPuzzleSolved) "✓ Solved" else state.dailyPuzzleDifficulty,
-                                        style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.5.msp()),
-                                        color = if (state.isDailyPuzzleSolved) NeonGlass.Positive else NeonGlass.TextMuted
+                                        text = "+30",
+                                        style = ColorLinkTheme.typography.number.copy(fontSize = 16.msp()),
+                                        color = NeonGlass.Gold
                                     )
                                 }
                             }
+
+                            Column {
+                                Text(
+                                    text = "Daily puzzle",
+                                    style = ColorLinkTheme.typography.titleMd,
+                                    color = NeonGlass.TextStrong
+                                )
+                                Text(
+                                    text = if (state.isDailyPuzzleSolved) "✓ Solved" else state.dailyPuzzleDifficulty,
+                                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.5.msp()),
+                                    color = if (state.isDailyPuzzleSolved) NeonGlass.Positive else NeonGlass.TextMuted
+                                )
+                            }
                         }
                     }
+                }
 
-                    // Streak Card
-                    GlassSurface(
+                // Streak Card
+                GlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(130.mdp()),
+                    shape = RoundedCornerShape(24.mdp())
+                ) {
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(130.mdp()),
-                        shape = RoundedCornerShape(24.mdp())
+                            .fillMaxSize()
+                            .padding(14.mdp())
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(14.mdp())
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.SpaceBetween
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.Top
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.mdp())
+                                        .clip(RoundedCornerShape(12.mdp()))
+                                        .background(Color(0xFFFC982C).copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.mdp())
-                                            .clip(RoundedCornerShape(12.mdp()))
-                                            .background(Color(0xFFFC982C).copy(alpha = 0.14f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.LocalFireDepartment,
-                                            contentDescription = null,
-                                            tint = Color(0xFFFFB463),
-                                            modifier = Modifier.size(20.mdp())
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "${state.streakDays}",
-                                        style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp()),
-                                        color = NeonGlass.TextStrong
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFFB463),
+                                        modifier = Modifier.size(20.mdp())
                                     )
                                 }
 
-                                Column {
-                                    Text(
-                                        text = "Day streak",
-                                        style = ColorLinkTheme.typography.titleMd,
-                                        color = NeonGlass.TextStrong
-                                    )
-                                    if (state.isDailyPuzzleSolved) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(4.mdp()),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(top = 4.mdp())
-                                        ) {
-                                            val activeSegments = minOf(state.streakDays, 7)
-                                            for (i in 1..7) {
-                                                val isSegActive = i <= activeSegments
-                                                Box(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .height(6.mdp())
-                                                        .clip(CircleShape)
-                                                        .background(if (isSegActive) Color(0xFFFC982C) else Color.White.copy(alpha = 0.14f))
-                                                )
-                                            }
+                                Text(
+                                    text = "${state.streakDays}",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp()),
+                                    color = NeonGlass.TextStrong
+                                )
+                            }
+
+                            Column {
+                                Text(
+                                    text = "Day streak",
+                                    style = ColorLinkTheme.typography.titleMd,
+                                    color = NeonGlass.TextStrong
+                                )
+                                if (state.isDailyPuzzleSolved) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(4.mdp()),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(top = 4.mdp())
+                                    ) {
+                                        val activeSegments = minOf(state.streakDays, 7)
+                                        for (i in 1..7) {
+                                            val isSegActive = i <= activeSegments
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(6.mdp())
+                                                    .clip(CircleShape)
+                                                    .background(if (isSegActive) Color(0xFFFC982C) else Color.White.copy(alpha = 0.14f))
+                                            )
                                         }
-                                    } else {
-                                        Text(
-                                            text = "Solve today's puzzle to keep it",
-                                            style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.5.msp()),
-                                            color = NeonGlass.TextMuted,
-                                            maxLines = 2,
-                                            softWrap = true
-                                        )
                                     }
+                                } else {
+                                    Text(
+                                        text = "Solve today's puzzle to keep it",
+                                        style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.5.msp()),
+                                        color = NeonGlass.TextMuted,
+                                        maxLines = 2,
+                                        softWrap = true
+                                    )
                                 }
                             }
                         }
@@ -254,71 +249,69 @@ fun HomeScreen(
             }
 
             // 4. Link IQ Card
-            item {
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.mdp())
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.mdp())
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.mdp())
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.mdp())
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = "LINK IQ", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
-                            Text(
-                                text = LinkIqTier.tierFor(state.linkIq).label,
-                                style = ColorLinkTheme.typography.labelLg,
-                                color = Color(0xFFBFD0FF)
-                            )
-                        }
+                        Text(text = "LINK IQ", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                        Text(
+                            text = LinkIqTier.tierFor(state.linkIq).label,
+                            style = ColorLinkTheme.typography.labelLg,
+                            color = Color(0xFFBFD0FF)
+                        )
+                    }
 
-                        Spacer(modifier = Modifier.height(10.mdp()))
+                    Spacer(modifier = Modifier.height(10.mdp()))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${state.linkIq}",
-                                style = ColorLinkTheme.typography.number.copy(fontSize = 34.msp()),
-                                color = NeonGlass.TextStrong
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${state.linkIq}",
+                            style = ColorLinkTheme.typography.number.copy(fontSize = 34.msp()),
+                            color = NeonGlass.TextStrong
+                        )
 
-                            Spacer(modifier = Modifier.width(16.mdp()))
+                        Spacer(modifier = Modifier.width(16.mdp()))
 
-                            Column(modifier = Modifier.weight(1f)) {
-                                val progressRatio = ((state.linkIq - 70).coerceIn(0, 90)) / 90f
+                        Column(modifier = Modifier.weight(1f)) {
+                            val progressRatio = ((state.linkIq - 70).coerceIn(0, 90)) / 90f
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.mdp())
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.1f))
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.mdp())
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.1f))
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize(progressRatio)
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    listOf(Color(0xFF6A4BFF), Color(0xFF8FB2FF))
-                                                )
+                                        .fillMaxSize(progressRatio)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFF6A4BFF), Color(0xFF8FB2FF))
                                             )
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.mdp()),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(text = "70", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextFaint)
-                                    Text(text = "160", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextFaint)
-                                }
+                                        )
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.mdp()),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(text = "70", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextFaint)
+                                Text(text = "160", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextFaint)
                             }
                         }
                     }
@@ -327,106 +320,104 @@ fun HomeScreen(
 
             // 5. Mix Lab Card (if badge active)
             if (state.showMixLabBadge) {
-                item {
-                    GlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.mdp()),
-                        onClick = { onIntent(HomeIntent.LevelSelectionClicked) }
+                GlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.mdp()),
+                    onClick = { onIntent(HomeIntent.MixLabClicked) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.mdp()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.mdp()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "Mix Lab",
-                                        style = ColorLinkTheme.typography.titleMd,
-                                        color = NeonGlass.TextStrong
-                                    )
-                                    Spacer(modifier = Modifier.width(8.mdp()))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.mdp()))
-                                            .background(NeonGlass.Lavender)
-                                            .padding(horizontal = 6.mdp(), vertical = 2.mdp())
-                                    ) {
-                                        Text(
-                                            text = "NEW",
-                                            style = ColorLinkTheme.typography.labelSm.copy(
-                                                fontSize = 10.msp(),
-                                                fontWeight = FontWeight.ExtraBold
-                                            ),
-                                            color = Color(0xFF1A0B33)
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(4.mdp()))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "Blend two colors into a third",
-                                    style = ColorLinkTheme.typography.bodyMd,
-                                    color = NeonGlass.TextMuted
+                                    text = "Mix Lab",
+                                    style = ColorLinkTheme.typography.titleMd,
+                                    color = NeonGlass.TextStrong
                                 )
+                                Spacer(modifier = Modifier.width(8.mdp()))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.mdp()))
+                                        .background(NeonGlass.Lavender)
+                                        .padding(horizontal = 6.mdp(), vertical = 2.mdp())
+                                ) {
+                                    Text(
+                                        text = "NEW",
+                                        style = ColorLinkTheme.typography.labelSm.copy(
+                                            fontSize = 10.msp(),
+                                            fontWeight = FontWeight.ExtraBold
+                                        ),
+                                        color = Color(0xFF1A0B33)
+                                    )
+                                }
                             }
-
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = NeonGlass.TextMuted,
-                                modifier = Modifier.size(24.mdp())
+                            Spacer(modifier = Modifier.height(4.mdp()))
+                            Text(
+                                text = "Blend two colors into a third",
+                                style = ColorLinkTheme.typography.bodyMd,
+                                color = NeonGlass.TextMuted
                             )
                         }
+
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = NeonGlass.TextMuted,
+                            modifier = Modifier.size(24.mdp())
+                        )
                     }
                 }
             }
 
             // 6. Daily Gift Row
             if (state.canClaimDailyHint) {
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.mdp()),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CardGiftcard,
-                                contentDescription = null,
-                                tint = Color(0xFFFF8FCF),
-                                modifier = Modifier.size(20.mdp())
-                            )
-                            Spacer(modifier = Modifier.width(8.mdp()))
-                            Text(
-                                text = "Daily gift: 1 free hint",
-                                style = ColorLinkTheme.typography.bodyLg,
-                                color = NeonGlass.Text
-                            )
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.mdp()),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.CardGiftcard,
+                            contentDescription = null,
+                            tint = Color(0xFFFF8FCF),
+                            modifier = Modifier.size(20.mdp())
+                        )
+                        Spacer(modifier = Modifier.width(8.mdp()))
+                        Text(
+                            text = "Daily gift: 1 free hint",
+                            style = ColorLinkTheme.typography.bodyLg,
+                            color = NeonGlass.Text
+                        )
+                    }
 
-                        GlassSurface(
-                            shape = RoundedCornerShape(12.mdp()),
-                            onClick = { onIntent(HomeIntent.ClaimDailyHintClicked) }
+                    GlassSurface(
+                        shape = RoundedCornerShape(12.mdp()),
+                        onClick = { onIntent(HomeIntent.ClaimDailyHintClicked) }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(Color(0xFFF952B5).copy(alpha = 0.16f))
+                                .padding(horizontal = 12.mdp(), vertical = 6.mdp())
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .background(Color(0xFFF952B5).copy(alpha = 0.16f))
-                                    .padding(horizontal = 12.mdp(), vertical = 6.mdp())
-                            ) {
-                                Text(
-                                    text = "Claim",
-                                    style = ColorLinkTheme.typography.labelLg.copy(fontSize = 13.msp()),
-                                    color = Color(0xFFFFD3EC)
-                                )
-                            }
+                            Text(
+                                text = "Claim",
+                                style = ColorLinkTheme.typography.labelLg.copy(fontSize = 13.msp()),
+                                color = Color(0xFFFFD3EC)
+                            )
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(104.mdp()))
         }
     }
 }

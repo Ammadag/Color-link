@@ -14,7 +14,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -42,12 +41,6 @@ fun MixerNode(
         }
     }
 
-    val scale by animateFloatAsState(
-        targetValue = if (isFilled) 1.15f else 1.0f,
-        animationSpec = tween(250),
-        label = "mixer-scale"
-    )
-
     val fillScale by animateFloatAsState(
         targetValue = if (isFilled) 1.0f else 0.6f,
         animationSpec = tween(250),
@@ -55,12 +48,7 @@ fun MixerNode(
     )
 
     Box(
-        modifier = modifier
-            .size(size)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+        modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
