@@ -73,6 +73,13 @@ object GameplayValidator {
         return MoveResult.Valid(activePath.copy(cells = activePath.cells + targetCell))
     }
 
+    fun isMixerFilled(level: Level, mixerDot: Dot, paths: List<ColorPath>): Boolean {
+        if (mixerDot.kind != DotKind.Mixer) return false
+        return mixerDot.inputs.all { inputColor ->
+            paths.any { it.color == inputColor && it.isCompleted && it.cells.lastOrNull() == mixerDot.position }
+        }
+    }
+
     fun allPairsConnected(level: Level, paths: List<ColorPath>): Boolean {
         val endpointColors = level.dots.filter { it.kind == DotKind.Endpoint }.map { it.color }.distinct()
         return endpointColors.all { color ->

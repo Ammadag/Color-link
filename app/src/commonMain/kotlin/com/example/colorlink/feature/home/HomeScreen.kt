@@ -155,18 +155,20 @@ fun HomeScreen(
                                 style = ColorLinkTheme.typography.headlineMd,
                                 color = ColorLinkTheme.colors.onSurface
                             )
-                            Spacer(modifier = Modifier.width(6.sdp()))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(ColorLinkTheme.colors.secondaryContainer)
-                                    .padding(horizontal = 6.sdp(), vertical = 2.sdp())
-                            ) {
-                                Text(
-                                    text = "New: Mix Lab",
-                                    style = ColorLinkTheme.typography.labelSm,
-                                    color = ColorLinkTheme.colors.onSecondaryContainer
-                                )
+                            if (state.showMixLabBadge) {
+                                Spacer(modifier = Modifier.width(6.sdp()))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(ColorLinkTheme.colors.secondaryContainer)
+                                        .padding(horizontal = 6.sdp(), vertical = 2.sdp())
+                                ) {
+                                    Text(
+                                        text = "New: Mix Lab",
+                                        style = ColorLinkTheme.typography.labelSm,
+                                        color = ColorLinkTheme.colors.onSecondaryContainer
+                                    )
+                                }
                             }
                         }
                         Text(

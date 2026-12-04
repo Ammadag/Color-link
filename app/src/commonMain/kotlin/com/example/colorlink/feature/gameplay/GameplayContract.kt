@@ -21,6 +21,7 @@ data class GameplayState(
     val coinsAwarded: Int = 0,
     val packBonusAwarded: Int = 0,
     val showBuyHintDialog: Boolean = false,
+    val showMixLabCoachMark: Boolean = false,
     val liveScore: Int = 100,
     val linkIq: Int = 100,
     val linkIqDelta: Int? = null,
@@ -49,6 +50,7 @@ sealed interface GameplayIntent {
     data object UseHint : GameplayIntent
     data object BuyHintClicked : GameplayIntent
     data object DismissBuyHintDialog : GameplayIntent
+    data object DismissCoachMark : GameplayIntent
     data object PauseClicked : GameplayIntent
     data object ResumeClicked : GameplayIntent
     data object BackClicked : GameplayIntent

@@ -5,10 +5,13 @@ import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
 import com.example.colorlink.domain.usecase.GetCurrentStreakUseCase
 import com.example.colorlink.domain.usecase.GetDailyPuzzleUseCase
+import com.example.colorlink.domain.usecase.GetPacksWithUnlockStateUseCase
 import com.example.colorlink.domain.usecase.GetProgressSummaryUseCase
+import com.example.colorlink.domain.usecase.GetSettingsUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.ui.navigation.MainTab
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 class HomeViewModel(
@@ -17,7 +20,9 @@ class HomeViewModel(
     private val getContinueLevelUseCase: GetContinueLevelUseCase,
     private val claimDailyHintUseCase: ClaimDailyHintUseCase,
     private val getDailyPuzzleUseCase: GetDailyPuzzleUseCase,
-    private val getCurrentStreakUseCase: GetCurrentStreakUseCase
+    private val getCurrentStreakUseCase: GetCurrentStreakUseCase,
+    private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase,
+    private val getSettingsUseCase: GetSettingsUseCase
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -58,9 +63,7 @@ class HomeViewModel(
 
             is HomeIntent.TabClicked -> {
                 when (intent.tab) {
-                    MainTab.Home -> {
-                        loadHomeData()
-                    }
+                    MainTab.Home -> loadHomeData()
                     MainTab.Levels -> emitEvent(HomeEvent.NavigateToLevelSelection)
                     MainTab.Settings -> emitEvent(HomeEvent.NavigateToSettings)
                 }
@@ -75,6 +78,10 @@ class HomeViewModel(
             val available = claimDailyHintUseCase.isAvailable()
             val dailyResult = getDailyPuzzleUseCase()
             val currentStreak = getCurrentStreakUseCase()
+            val packs = getPacksWithUnlockStateUseCase()
+            val mixLabPack = packs.find { it.id == "mixlab" }
+            val settings = getSettingsUseCase().first()
+            val showBadge = mixLabPack?.isUnlocked == true && !settings.mixLabOpened
 
             val weekdayName = dailyResult.level.difficulty?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Daily"
             val boardDim = "${dailyResult.level.rows}×${dailyResult.level.columns}"
@@ -89,6 +96,7 @@ class HomeViewModel(
                     dailyPuzzleLevelId = dailyResult.level.id,
                     dailyPuzzleDifficulty = diffSubtitle,
                     isDailyPuzzleSolved = dailyResult.isSolved,
+                    showMixLabBadge = showBadge,
                     streakDays = currentStreak,
                     unlockedWorldInfo = continueLevel?.let { "Pack: ${it.packId.replaceFirstChar { c -> c.uppercase() }}" } ?: "All levels complete!"
                 )

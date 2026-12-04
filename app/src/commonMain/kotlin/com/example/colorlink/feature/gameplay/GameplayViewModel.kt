@@ -13,6 +13,7 @@ import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.MoveResult
 import com.example.colorlink.domain.repository.LevelRepository
 import com.example.colorlink.domain.repository.ProgressRepository
+import com.example.colorlink.domain.repository.SettingsRepository
 import com.example.colorlink.domain.repository.UserStatsRepository
 import com.example.colorlink.domain.usecase.ApplyCutsUseCase
 import com.example.colorlink.domain.usecase.AwardDailyPuzzleUseCase
@@ -70,6 +71,7 @@ class GameplayViewModel(
     private val getNextLevelUseCase: GetNextLevelUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
     private val getSettingsUseCase: GetSettingsUseCase,
+    private val settingsRepository: SettingsRepository,
     private val audioController: AudioController = NoOpAudioController(),
     private val hapticsController: HapticsController = NoOpHapticsController()
 ) : StateViewModel<GameplayState, GameplayIntent, GameplayEvent>(GameplayState()) {
@@ -94,6 +96,7 @@ class GameplayViewModel(
             GameplayIntent.UseHint -> useHint()
             GameplayIntent.BuyHintClicked -> buyHint()
             GameplayIntent.DismissBuyHintDialog -> updateState { copy(showBuyHintDialog = false) }
+            GameplayIntent.DismissCoachMark -> dismissCoachMark()
             GameplayIntent.PauseClicked -> pauseGame()
             GameplayIntent.ResumeClicked -> resumeGame()
             GameplayIntent.BackClicked -> emitEvent(GameplayEvent.NavigateBack)
@@ -131,6 +134,16 @@ class GameplayViewModel(
         }
     }
 
+    private fun dismissCoachMark() {
+        updateState { copy(showMixLabCoachMark = false) }
+        launchSafely {
+            val settings = getSettingsUseCase().first()
+            if (!settings.mixLabCoachSeen) {
+                settingsRepository.updateSettings(settings.copy(mixLabCoachSeen = true))
+            }
+        }
+    }
+
     private fun loadLevel(levelId: String) {
         launchSafely {
             updateState { copy(isLoading = true, isCompleted = false, errorMessage = null) }
@@ -139,6 +152,8 @@ class GameplayViewModel(
                 val progress = progressRepository.getLevelProgress(levelId)
                 val nextId = getNextLevelUseCase(level)
                 val parSecs = calculateParTimeUseCase(level)
+                val settings = getSettingsUseCase().first()
+                val showCoach = level.packId == "mixlab" && !settings.mixLabCoachSeen
 
                 updateState {
                     copy(
@@ -157,6 +172,7 @@ class GameplayViewModel(
                         coinsAwarded = 0,
                         packBonusAwarded = 0,
                         showBuyHintDialog = false,
+                        showMixLabCoachMark = showCoach,
                         liveScore = 100,
                         linkIqDelta = null,
                         bestMoves = progress?.bestMoves,
@@ -253,13 +269,13 @@ class GameplayViewModel(
             when (result) {
                 is MoveResult.Valid -> {
                     currentActivePath = result.updatedPath
-                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, currentActivePath)
+                    updatedPaths = applyCutsUseCase(level, pathsAtStrokeStart, currentActivePath)
                 }
 
                 is MoveResult.Completed -> {
                     audioController.playPathConnect()
                     hapticsController.vibrateLight()
-                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, result.completedPath)
+                    updatedPaths = applyCutsUseCase(level, pathsAtStrokeStart, result.completedPath)
                     updatedPaths = updatedPaths + result.completedPath
                     val color = result.completedPath.color
                     val isNewColor = color != state.value.lastMovedColor
@@ -279,7 +295,7 @@ class GameplayViewModel(
 
                 is MoveResult.Backtracked -> {
                     currentActivePath = result.updatedPath
-                    updatedPaths = applyCutsUseCase(pathsAtStrokeStart, currentActivePath)
+                    updatedPaths = applyCutsUseCase(level, pathsAtStrokeStart, currentActivePath)
                 }
 
                 is MoveResult.Invalid -> break
@@ -326,6 +342,10 @@ class GameplayViewModel(
                 parSeconds = state.value.parSeconds
             )
             val difficulty = calculateLevelDifficultyUseCase(level)
+
+            if (level.packId == "mixlab") {
+                dismissCoachMark()
+            }
 
             updateState {
                 copy(

@@ -2,13 +2,19 @@ package com.example.colorlink.domain.usecase
 
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
+import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.Level
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class ApplyCutsUseCaseTest {
 
+    private val level = Level(
+        id = "test", number = 1, rows = 5, columns = 5,
+        dots = listOf(Dot("r1", DotColor.Red, BoardPosition(0, 0)), Dot("r2", DotColor.Red, BoardPosition(0, 1)))
+    )
     private val useCase = ApplyCutsUseCase()
 
     @Test
@@ -16,7 +22,7 @@ class ApplyCutsUseCaseTest {
         val active = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)))
         val other = ColorPath(DotColor.Green, listOf(BoardPosition(2, 0), BoardPosition(2, 1)), isCompleted = true)
 
-        val result = useCase(listOf(other), active)
+        val result = useCase(level, listOf(other), active)
 
         assertEquals(1, result.size)
         assertEquals(other, result.find { it.color == DotColor.Green })
@@ -27,7 +33,7 @@ class ApplyCutsUseCaseTest {
         val active = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)))
         val other = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0), BoardPosition(0, 1), BoardPosition(0, 2)), isCompleted = true)
 
-        val result = useCase(listOf(other), active)
+        val result = useCase(level, listOf(other), active)
         val cutBlue = result.find { it.color == DotColor.Blue }
 
         assertEquals(1, result.size)
@@ -40,7 +46,7 @@ class ApplyCutsUseCaseTest {
         val oldActive = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0), BoardPosition(0, 1)), isCompleted = true)
         val newActive = ColorPath(DotColor.Red, listOf(BoardPosition(0, 0)))
 
-        val result = useCase(listOf(oldActive), newActive)
+        val result = useCase(level, listOf(oldActive), newActive)
 
         assertEquals(0, result.size)
     }

@@ -7,6 +7,8 @@ data class Settings(
     val notificationsEnabled: Boolean = true,
     val language: String = "English",
     val colorBlindMode: Boolean = false,
+    val mixLabCoachSeen: Boolean = false,
+    val mixLabOpened: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Dark,
     val isOnboardingCompleted: Boolean = false
 )

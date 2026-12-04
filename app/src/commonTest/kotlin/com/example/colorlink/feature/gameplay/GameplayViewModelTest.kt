@@ -154,7 +154,8 @@ class GameplayViewModelTest {
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
             getUserStatsUseCase = getUserStatsUseCase,
-            getSettingsUseCase = getSettingsUseCase
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo
         )
     }
 
@@ -367,7 +368,8 @@ class GameplayViewModelTest {
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
             getUserStatsUseCase = getUserStatsUseCase,
-            getSettingsUseCase = getSettingsUseCase
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo
         )
 
         try {
@@ -425,7 +427,8 @@ class GameplayViewModelTest {
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
             getUserStatsUseCase = getUserStatsUseCase,
-            getSettingsUseCase = getSettingsUseCase
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo
         )
 
         try {
@@ -471,7 +474,8 @@ class GameplayViewModelTest {
             saveLevelProgressUseCase = saveLevelProgressUseCase,
             getNextLevelUseCase = getNextLevelUseCase,
             getUserStatsUseCase = getUserStatsUseCase,
-            getSettingsUseCase = getSettingsUseCase
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo
         )
 
         try {

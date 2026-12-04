@@ -28,7 +28,8 @@ val gameplayModule = module {
             saveLevelProgressUseCase = get(),
             getNextLevelUseCase = get(),
             getUserStatsUseCase = get(),
-            getSettingsUseCase = get()
+            getSettingsUseCase = get(),
+            settingsRepository = get()
         )
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsBackupRestore
@@ -100,18 +101,39 @@ fun GameplayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                if (state.level?.packId == "mixlab" && state.level.number == 1 && state.paths.isEmpty()) {
+                if (state.showMixLabCoachMark) {
+                    val m = state.level?.dots?.find { it.kind == com.example.colorlink.domain.model.DotKind.Mixer }
+                    val in1 = m?.inputs?.firstOrNull()?.name?.lowercase() ?: "red"
+                    val in2 = m?.inputs?.drop(1)?.firstOrNull()?.name?.lowercase() ?: "blue"
+                    val out = m?.color?.name?.lowercase() ?: "purple"
+                    val coachText = "Mixers blend colors. Bring the $in1 and $in2 lines together here to make $out."
+
                     GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = ColorLinkTheme.spacing.stackSm)
                     ) {
-                        Text(
-                            text = "Mixers blend colors. Bring the red and blue lines together here to make purple.",
-                            style = ColorLinkTheme.typography.labelLg,
-                            color = ColorLinkTheme.colors.gamePurple,
-                            modifier = Modifier.padding(all = ColorLinkTheme.spacing.stackSm)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(ColorLinkTheme.spacing.stackSm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = coachText,
+                                style = ColorLinkTheme.typography.labelLg,
+                                color = ColorLinkTheme.colors.gamePurple,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { onIntent(GameplayIntent.DismissCoachMark) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Dismiss",
+                                    tint = ColorLinkTheme.colors.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
 

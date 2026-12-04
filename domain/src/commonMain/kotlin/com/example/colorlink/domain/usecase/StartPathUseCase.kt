@@ -9,9 +9,13 @@ class StartPathUseCase {
         startPosition: BoardPosition
     ): Pair<List<ColorPath>, ColorPath?> {
         val dot = level.dots.find { it.position == startPosition }
-        
+
         if (dot != null) {
-            // Rule: Starting from a dot clears the previous path of that color
+            if (dot.kind == DotKind.Mixer) {
+                // Touching a mixer does nothing
+                return existingPaths to null
+            }
+            // Rule: Starting from an endpoint dot clears the previous path of that color
             val filteredPaths = existingPaths.filter { it.color != dot.color }
             val newActivePath = ColorPath(color = dot.color, cells = listOf(startPosition))
             return filteredPaths to newActivePath
@@ -21,7 +25,7 @@ class StartPathUseCase {
         val resumePath = existingPaths.find { path ->
             !path.isCompleted && path.cells.last() == startPosition
         }
-        
+
         if (resumePath != null) {
             val filteredPaths = existingPaths.filter { it.color != resumePath.color }
             return filteredPaths to resumePath

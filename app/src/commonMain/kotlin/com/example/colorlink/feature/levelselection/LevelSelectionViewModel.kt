@@ -1,16 +1,19 @@
 package com.example.colorlink.feature.levelselection
 
 import com.example.colorlink.core.mvi.StateViewModel
+import com.example.colorlink.domain.repository.SettingsRepository
 import com.example.colorlink.domain.usecase.GetLevelsWithProgressUseCase
 import com.example.colorlink.domain.usecase.GetPacksWithUnlockStateUseCase
 import com.example.colorlink.domain.usecase.GetUserStatsUseCase
 import com.example.colorlink.ui.navigation.MainTab
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 class LevelSelectionViewModel(
     private val getLevelsWithProgressUseCase: GetLevelsWithProgressUseCase,
     private val getUserStatsUseCase: GetUserStatsUseCase,
-    private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase
+    private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase,
+    private val settingsRepository: SettingsRepository
 ) : StateViewModel<LevelSelectionState, LevelSelectionIntent, LevelSelectionEvent>(
     LevelSelectionState()
 ) {
@@ -46,6 +49,12 @@ class LevelSelectionViewModel(
     private fun loadLevels(packId: String) {
         launchSafely {
             updateState { copy(isLoading = true) }
+            if (packId == "mixlab") {
+                val settings = settingsRepository.getSettings().first()
+                if (!settings.mixLabOpened) {
+                    settingsRepository.updateSettings(settings.copy(mixLabOpened = true))
+                }
+            }
             val packs = getPacksWithUnlockStateUseCase()
             getLevelsWithProgressUseCase(packId).collectLatest { levels ->
                 val completed = levels.count { it.progress?.isCompleted == true }

@@ -157,9 +157,7 @@ fun GameBoard(
                 contentAlignment = Alignment.Center
             ) {
                 if (dot.kind == com.example.colorlink.domain.model.DotKind.Mixer) {
-                    val isFilled = dot.inputs.all { inputColor ->
-                        paths.any { it.color == inputColor && it.isCompleted && it.cells.lastOrNull() == dot.position }
-                    }
+                    val isFilled = com.example.colorlink.domain.logic.GameplayValidator.isMixerFilled(level, dot, paths)
                     MixerNode(
                         outputColor = dot.color,
                         inputColors = dot.inputs,

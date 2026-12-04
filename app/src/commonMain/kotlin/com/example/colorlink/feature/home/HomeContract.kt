@@ -16,6 +16,7 @@ data class HomeState(
     val dailyPuzzleLevelId: String? = null,
     val dailyPuzzleDifficulty: String = "Daily",
     val isDailyPuzzleSolved: Boolean = false,
+    val showMixLabBadge: Boolean = false,
     val unlockedWorldInfo: String = "Welcome to Color Link",
     val selectedTab: Int = 0
 )
