@@ -33,6 +33,7 @@ fun GlassButton(
     GlassSurface(
         modifier = modifier.height(50.mdp()),
         shape = RoundedCornerShape(18.mdp()),
+        contentAlignment = Alignment.Center,
         onClick = onClick
     ) {
         Row(
@@ -69,6 +70,7 @@ fun GlassIconButton(
     GlassSurface(
         modifier = modifier.size(44.mdp()),
         shape = RoundedCornerShape(15.mdp()),
+        contentAlignment = Alignment.Center,
         onClick = onClick
     ) {
         Box(

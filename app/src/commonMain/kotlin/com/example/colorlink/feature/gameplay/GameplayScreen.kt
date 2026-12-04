@@ -94,7 +94,7 @@ fun GameplayScreen(
             ) {
                 // 1. Header
                 GameplayHeader(
-                    packName = state.level?.packId ?: "PACK",
+                    packTitle = state.packTitle.ifEmpty { state.level?.packId ?: "PACK" },
                     levelNumber = state.level?.number ?: 1,
                     isDaily = state.isDaily,
                     dayName = state.level?.difficulty ?: "DAILY",
@@ -317,7 +317,7 @@ fun GameplayScreen(
 
 @Composable
 private fun GameplayHeader(
-    packName: String,
+    packTitle: String,
     levelNumber: Int,
     isDaily: Boolean,
     dayName: String,
@@ -338,7 +338,7 @@ private fun GameplayHeader(
         )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val overlineText = if (isDaily) "DAILY · ${dayName.uppercase()}" else packName.uppercase()
+            val overlineText = if (isDaily) "DAILY · ${dayName.uppercase()}" else packTitle.uppercase()
             Text(
                 text = overlineText,
                 style = ColorLinkTheme.typography.labelSm,
@@ -375,7 +375,7 @@ private fun GameplayStatsStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.mdp(), horizontal = 4.mdp()),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             // Column 1: MOVES
             Column(
@@ -388,20 +388,25 @@ private fun GameplayStatsStrip(
                     style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp(), lineHeight = 30.msp()),
                     color = NeonGlass.TextStrong
                 )
-                Text(
-                    text = "of $pairs links",
-                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.msp(), lineHeight = 16.msp()),
-                    color = NeonGlass.TextMuted,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                Box(
+                    modifier = Modifier.height(16.mdp()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "par $pairs",
+                        style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.msp(), lineHeight = 16.msp()),
+                        color = NeonGlass.TextMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             // Hairline 1
             Box(
                 modifier = Modifier
                     .width(1.mdp())
-                    .height(36.mdp())
+                    .height(52.mdp())
                     .background(
                         Brush.verticalGradient(
                             listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)
@@ -420,20 +425,25 @@ private fun GameplayStatsStrip(
                     style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp(), lineHeight = 30.msp()),
                     color = NeonGlass.TextStrong
                 )
-                Text(
-                    text = "par ${formatTime(parSeconds)}",
-                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.msp(), lineHeight = 16.msp()),
-                    color = NeonGlass.TextMuted,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                Box(
+                    modifier = Modifier.height(16.mdp()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "par ${formatTime(parSeconds)}",
+                        style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.msp(), lineHeight = 16.msp()),
+                        color = NeonGlass.TextMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             // Hairline 2
             Box(
                 modifier = Modifier
                     .width(1.mdp())
-                    .height(36.mdp())
+                    .height(52.mdp())
                     .background(
                         Brush.verticalGradient(
                             listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)
@@ -454,18 +464,23 @@ private fun GameplayStatsStrip(
                     color = scoreColor
                 )
                 Box(
-                    modifier = Modifier
-                        .size(width = 64.mdp(), height = 4.mdp())
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.1f))
+                    modifier = Modifier.height(16.mdp()),
+                    contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(liveScore / 100f)
+                            .size(width = 64.mdp(), height = 4.mdp())
                             .clip(CircleShape)
-                            .background(scoreColor)
-                    )
+                            .background(Color.White.copy(alpha = 0.1f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(liveScore / 100f)
+                                .clip(CircleShape)
+                                .background(scoreColor)
+                        )
+                    }
                 }
             }
         }
@@ -732,27 +747,33 @@ private fun LevelCompleteOverlay(
                     // 2. Three Star Badges
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
-                        StarBadgeItem(
-                            title = "Solved",
-                            subLine = "board full",
-                            earned = stars >= 1,
-                            delayMs = 0
-                        )
-                        StarBadgeItem(
-                            title = "Perfect",
-                            subLine = "$moves moves",
-                            earned = perfect,
-                            delayMs = 120
-                        )
-                        StarBadgeItem(
-                            title = "Fast",
-                            subLine = "${formatTime(timeSeconds)} · par ${formatTime(parSeconds)}",
-                            earned = fast,
-                            delayMs = 240
-                        )
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            StarBadgeItem(
+                                title = "Solved",
+                                subLine = "board full",
+                                earned = stars >= 1,
+                                delayMs = 0
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            StarBadgeItem(
+                                title = "Fast",
+                                subLine = "${formatTime(timeSeconds)} · par ${formatTime(parSeconds)}",
+                                earned = fast,
+                                delayMs = 120
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            StarBadgeItem(
+                                title = "Perfect",
+                                subLine = "$moves · par $pairs",
+                                earned = perfect,
+                                delayMs = 240
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(20.mdp()))
@@ -806,7 +827,11 @@ private fun LevelCompleteOverlay(
                                 linkIqDelta > 0 -> "+$linkIqDelta"
                                 else -> "$linkIqDelta"
                             }
-                            val deltaColor = if (linkIqDelta != null && linkIqDelta > 0) NeonGlass.Positive else Color(0xFFFF8A80)
+                            val deltaColor = when {
+                                linkIqDelta == null || linkIqDelta == 0 -> NeonGlass.TextMuted
+                                linkIqDelta > 0 -> NeonGlass.Positive
+                                else -> Color(0xFFFF8A80)
+                            }
 
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -841,18 +866,22 @@ private fun LevelCompleteOverlay(
 
                             // Column 3: COINS
                             val totalCoinsEarned = coinsAwarded + packBonusAwarded
+                            val coinsVal = if (totalCoinsEarned > 0) "+$totalCoinsEarned" else "—"
+                            val coinsSub = if (totalCoinsEarned > 0) "reward" else "already earned"
+                            val coinsColor = if (totalCoinsEarned > 0) NeonGlass.Gold else NeonGlass.TextMuted
+
                             Column(
                                 modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(text = "COINS", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
                                 Text(
-                                    text = "+$totalCoinsEarned",
+                                    text = coinsVal,
                                     style = ColorLinkTheme.typography.number.copy(fontSize = 24.msp()),
-                                    color = NeonGlass.Gold
+                                    color = coinsColor
                                 )
                                 Text(
-                                    text = "reward",
+                                    text = coinsSub,
                                     style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.msp()),
                                     color = NeonGlass.TextMuted,
                                     maxLines = 1,
@@ -942,14 +971,12 @@ private fun StarBadgeItem(
     delayMs: Int
 ) {
     val scale = remember { androidx.compose.animation.core.Animatable(0.6f) }
-    LaunchedEffect(earned) {
-        if (earned) {
-            delay(delayMs.toLong())
-            scale.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(120, easing = FastOutSlowInEasing)
-            )
-        }
+    LaunchedEffect(Unit) {
+        delay(delayMs.toLong())
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(120, easing = FastOutSlowInEasing)
+        )
     }
 
     Column(

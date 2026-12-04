@@ -52,7 +52,8 @@ fun CurrencyPill(
         modifier = modifier
             .height(34.mdp())
             .semantics { this.contentDescription = description },
-        shape = CircleShape
+        shape = CircleShape,
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier.padding(start = 9.mdp(), end = 12.mdp()),
