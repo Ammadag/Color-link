@@ -1,6 +1,8 @@
 package com.example.colorlink.feature.home
 
 import com.example.colorlink.core.mvi.StateViewModel
+import com.example.colorlink.domain.repository.LevelRepository
+import com.example.colorlink.domain.repository.ProgressRepository
 import com.example.colorlink.domain.usecase.ClaimDailyHintUseCase
 import com.example.colorlink.domain.usecase.GetContinueLevelUseCase
 import com.example.colorlink.domain.usecase.GetCurrentStreakUseCase
@@ -22,7 +24,9 @@ class HomeViewModel(
     private val getDailyPuzzleUseCase: GetDailyPuzzleUseCase,
     private val getCurrentStreakUseCase: GetCurrentStreakUseCase,
     private val getPacksWithUnlockStateUseCase: GetPacksWithUnlockStateUseCase,
-    private val getSettingsUseCase: GetSettingsUseCase
+    private val getSettingsUseCase: GetSettingsUseCase,
+    private val levelRepository: LevelRepository,
+    private val progressRepository: ProgressRepository
 ) : StateViewModel<HomeState, HomeIntent, HomeEvent>(HomeState()) {
 
     init {
@@ -83,6 +87,24 @@ class HomeViewModel(
             val settings = getSettingsUseCase().first()
             val showBadge = mixLabPack?.isUnlocked == true && !settings.mixLabOpened
 
+            var packTitle = "Warm-up"
+            var rows = 5
+            var cols = 5
+            var solved = 0
+            var total = 30
+            var dots = emptyList<com.example.colorlink.domain.model.Dot>()
+
+            if (continueLevel != null) {
+                packTitle = continueLevel.packId.replaceFirstChar { it.uppercase() }
+                rows = continueLevel.rows
+                cols = continueLevel.columns
+                dots = continueLevel.dots
+                val packLevels = levelRepository.getLevelsByPack(continueLevel.packId)
+                val allProgress = progressRepository.getAllProgress().associateBy { it.levelId }
+                solved = packLevels.count { allProgress[it.id]?.isCompleted == true }
+                total = packLevels.size
+            }
+
             val weekdayName = dailyResult.level.difficulty?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Daily"
             val boardDim = "${dailyResult.level.rows}×${dailyResult.level.columns}"
             val diffSubtitle = if (weekdayName == "Saturday") "$weekdayName · $boardDim · Mix" else "$weekdayName · $boardDim"
@@ -92,6 +114,12 @@ class HomeViewModel(
                     totalStars = summary.totalStars,
                     continueLevelId = continueLevel?.id,
                     displayLevelNumber = continueLevel?.number ?: 1,
+                    continuePackTitle = packTitle,
+                    continueRows = rows,
+                    continueCols = cols,
+                    continuePackSolved = solved,
+                    continuePackTotal = total,
+                    continueDots = dots,
                     canClaimDailyHint = available,
                     dailyPuzzleLevelId = dailyResult.level.id,
                     dailyPuzzleDifficulty = diffSubtitle,

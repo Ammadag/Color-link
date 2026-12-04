@@ -1,12 +1,19 @@
 package com.example.colorlink.feature.home
 
 import androidx.compose.runtime.Immutable
+import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.ui.navigation.MainTab
 
 @Immutable
 data class HomeState(
     val continueLevelId: String? = null,
     val displayLevelNumber: Int = 1,
+    val continuePackTitle: String = "Warm-up",
+    val continueRows: Int = 5,
+    val continueCols: Int = 5,
+    val continuePackSolved: Int = 0,
+    val continuePackTotal: Int = 30,
+    val continueDots: List<Dot> = emptyList(),
     val totalStars: Int = 0,
     val coins: Int = 0,
     val hints: Int = 0,
