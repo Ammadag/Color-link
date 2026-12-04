@@ -1234,7 +1234,7 @@ at the bottom for the floating nav (U6).
 
 ---
 
-### U7 — Remaining screens follow the system · Type: UI · Status: READY
+### U7 — Remaining screens follow the system · Type: UI · Status: DONE (048216a)
 
 Splash, Onboarding, Settings and every dialog: use `ColorLinkScaffold` (aurora), `GlassSurface` for cards,
 the new type scale, `PrimaryGlowButton` / `GlassButton` / `GlassIconButton`, glass pills. Settings rows: one
