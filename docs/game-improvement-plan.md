@@ -1209,7 +1209,7 @@ at the bottom for the floating nav (U6).
 
 ---
 
-### U6 — Levels screen and floating navigation · Type: UI · Status: READY
+### U6 — Levels screen and floating navigation · Type: UI · Status: DONE (23b30ae)
 
 1. **Floating nav** (`MainNavigation` / `ColorLinkBottomNavBar`): `GlassSurface(strong)` radius 24, height 64,
    20 from the left, right and bottom edges (plus the system navigation inset), three equal items (Home, Levels,
