@@ -1,6 +1,8 @@
 package com.example.colorlink.feature.gameplay
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -36,6 +38,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +48,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -283,6 +288,8 @@ fun GameplayScreen(
             exit = fadeOut()
         ) {
             LevelCompleteOverlay(
+                packName = state.level?.packId ?: "PACK",
+                levelNumber = state.level?.number ?: 1,
                 stars = state.stars,
                 timeSeconds = state.timeSeconds,
                 parSeconds = state.parSeconds,
@@ -291,6 +298,7 @@ fun GameplayScreen(
                 perfect = state.perfect,
                 fast = state.fast,
                 best = state.bestMoves ?: state.moveCount,
+                liveScore = state.liveScore,
                 linkIq = state.linkIq,
                 linkIqDelta = state.linkIqDelta,
                 coinsAwarded = state.coinsAwarded,
@@ -625,6 +633,8 @@ private fun GameplayToolDock(
 
 @Composable
 private fun LevelCompleteOverlay(
+    packName: String,
+    levelNumber: Int,
     stars: Int,
     timeSeconds: Int,
     parSeconds: Int,
@@ -633,6 +643,7 @@ private fun LevelCompleteOverlay(
     perfect: Boolean,
     fast: Boolean,
     best: Int,
+    liveScore: Int,
     linkIq: Int,
     linkIqDelta: Int?,
     coinsAwarded: Int,
@@ -646,145 +657,313 @@ private fun LevelCompleteOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NeonGlass.Ground.copy(alpha = 0.9f)),
-        contentAlignment = Alignment.Center
+            .background(NeonGlass.Ground.copy(alpha = 0.55f)),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        GlassCard(
+        val sheetBrush = Brush.linearGradient(
+            0f to Color(0xFF28305A).copy(alpha = 0.72f),
+            1.0f to Color(0xFF0E1228).copy(alpha = 0.86f),
+            start = Offset(0f, 0f),
+            end = Offset(100f, 800f)
+        )
+
+        GlassSurface(
             modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .padding(16.mdp()),
-            shape = RoundedCornerShape(32.mdp())
+                .fillMaxWidth()
+                .padding(horizontal = 12.mdp()),
+            shape = RoundedCornerShape(topStart = 32.mdp(), topEnd = 32.mdp()),
+            strong = true
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.mdp()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Level\nComplete!",
-                    style = ColorLinkTheme.typography.displayLg,
-                    color = NeonGlass.TextStrong,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(16.mdp()))
-
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.mdp())
-                ) {
-                    StarIcon(filled = stars >= 1, size = 40.mdp())
-                    StarIcon(filled = stars >= 3, size = 53.mdp())
-                    StarIcon(filled = stars >= 2, size = 40.mdp())
-                }
-
-                Spacer(modifier = Modifier.height(16.mdp()))
-
-                val iqText = when {
-                    linkIqDelta == null || linkIqDelta == 0 -> "Replay — Link IQ unchanged"
-                    linkIqDelta > 0 -> "Link IQ $linkIq (+$linkIqDelta) • ${LinkIqTier.tierFor(linkIq).label}"
-                    else -> "Link IQ $linkIq ($linkIqDelta) • ${LinkIqTier.tierFor(linkIq).label}"
-                }
-                Text(
-                    text = iqText,
-                    style = ColorLinkTheme.typography.labelLg,
-                    color = ColorLinkTheme.colors.tertiary
-                )
-
-                Spacer(modifier = Modifier.height(8.mdp()))
-
-                if (coinsAwarded > 0 || packBonusAwarded > 0) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (coinsAwarded > 0) {
-                            Text(
-                                text = "+$coinsAwarded coins",
-                                style = ColorLinkTheme.typography.labelLg,
-                                color = NeonGlass.Gold
-                            )
-                        }
-                        if (packBonusAwarded > 0) {
-                            Text(
-                                text = "• Pack Bonus +$packBonusAwarded!",
-                                style = ColorLinkTheme.typography.labelLg,
-                                color = NeonGlass.Gold
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.mdp()))
-                }
-
+            Box(modifier = Modifier.background(sheetBrush)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.mdp()))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .padding(12.mdp()),
-                    verticalArrangement = Arrangement.spacedBy(8.mdp())
+                        .padding(top = 26.mdp(), start = 20.mdp(), end = 20.mdp(), bottom = 20.mdp()),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val overline = if (isDaily) "DAILY · LEVEL $levelNumber" else "${packName.uppercase()} · LEVEL $levelNumber"
                     Text(
-                        text = "★ Solved ✓",
-                        style = ColorLinkTheme.typography.labelLg,
+                        text = overline,
+                        style = ColorLinkTheme.typography.labelSm,
+                        color = NeonGlass.Lavender
+                    )
+                    Spacer(modifier = Modifier.height(4.mdp()))
+                    Text(
+                        text = "Solved!",
+                        style = ColorLinkTheme.typography.displayLg,
                         color = NeonGlass.TextStrong
                     )
-                    Text(
-                        text = "★ Perfect — $moves / $pairs moves ${if (perfect) "✓" else "✗"}",
-                        style = ColorLinkTheme.typography.labelLg,
-                        color = if (perfect) ColorLinkTheme.colors.gameCyan else NeonGlass.TextMuted
-                    )
-                    Text(
-                        text = "★ Fast — ${formatTime(timeSeconds)} / par ${formatTime(parSeconds)} ${if (fast) "✓" else "✗"}",
-                        style = ColorLinkTheme.typography.labelLg,
-                        color = if (fast) ColorLinkTheme.colors.gameCyan else NeonGlass.TextMuted
-                    )
-                }
 
-                Spacer(modifier = Modifier.height(16.mdp()))
+                    Spacer(modifier = Modifier.height(20.mdp()))
 
-                if (hasNextLevel) {
-                    PrimaryGlowButton(
-                        text = "Next Level →",
-                        onClick = onNextLevel,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else if (isDaily) {
-                    Text(
-                        text = "Come back tomorrow!",
-                        style = ColorLinkTheme.typography.headlineMd,
-                        color = ColorLinkTheme.colors.secondary
-                    )
-                } else {
-                    Text(
-                        text = "Pack Complete!",
-                        style = ColorLinkTheme.typography.headlineMd,
-                        color = ColorLinkTheme.colors.secondary
-                    )
-                }
+                    // 2. Three Star Badges
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        StarBadgeItem(
+                            title = "Solved",
+                            subLine = "board full",
+                            earned = stars >= 1,
+                            delayMs = 0
+                        )
+                        StarBadgeItem(
+                            title = "Perfect",
+                            subLine = "$moves moves",
+                            earned = perfect,
+                            delayMs = 120
+                        )
+                        StarBadgeItem(
+                            title = "Fast",
+                            subLine = "${formatTime(timeSeconds)} · par ${formatTime(parSeconds)}",
+                            earned = fast,
+                            delayMs = 240
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(12.mdp()))
+                    Spacer(modifier = Modifier.height(20.mdp()))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.mdp())
-                ) {
-                    GlassButton(
-                        text = "Replay",
-                        icon = Icons.Default.Refresh,
-                        onClick = onReplay,
-                        modifier = Modifier.weight(1f)
-                    )
-                    GlassButton(
-                        text = "Levels",
-                        icon = Icons.Default.Apps,
-                        onClick = onLevels,
-                        modifier = Modifier.weight(1f)
-                    )
+                    // 3. Stats Strip
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.mdp())
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.mdp(), horizontal = 4.mdp()),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Column 1: SCORE
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(text = "SCORE", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                                Text(
+                                    text = "$liveScore",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 24.msp()),
+                                    color = NeonGlass.Positive
+                                )
+                                Text(
+                                    text = if (moves <= best) "best" else "best $best",
+                                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.msp()),
+                                    color = NeonGlass.TextMuted,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+
+                            // Hairline 1
+                            Box(
+                                modifier = Modifier
+                                    .width(1.mdp())
+                                    .height(32.mdp())
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)
+                                        )
+                                    )
+                            )
+
+                            // Column 2: LINK IQ
+                            val deltaStr = when {
+                                linkIqDelta == null || linkIqDelta == 0 -> "no change"
+                                linkIqDelta > 0 -> "+$linkIqDelta"
+                                else -> "$linkIqDelta"
+                            }
+                            val deltaColor = if (linkIqDelta != null && linkIqDelta > 0) NeonGlass.Positive else Color(0xFFFF8A80)
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(text = "LINK IQ", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                                Text(
+                                    text = "$linkIq",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 24.msp()),
+                                    color = NeonGlass.TextStrong
+                                )
+                                Text(
+                                    text = deltaStr,
+                                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.msp()),
+                                    color = deltaColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+
+                            // Hairline 2
+                            Box(
+                                modifier = Modifier
+                                    .width(1.mdp())
+                                    .height(32.mdp())
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)
+                                        )
+                                    )
+                            )
+
+                            // Column 3: COINS
+                            val totalCoinsEarned = coinsAwarded + packBonusAwarded
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(text = "COINS", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                                Text(
+                                    text = "+$totalCoinsEarned",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 24.msp()),
+                                    color = NeonGlass.Gold
+                                )
+                                Text(
+                                    text = "reward",
+                                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.msp()),
+                                    color = NeonGlass.TextMuted,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.mdp()))
+
+                    // 4. Primary Button
+                    if (hasNextLevel) {
+                        PrimaryGlowButton(
+                            text = "Next level →",
+                            onClick = onNextLevel,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else if (isDaily) {
+                        GlassSurface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.mdp()),
+                            shape = CircleShape
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Come back tomorrow!",
+                                    style = ColorLinkTheme.typography.headlineMd,
+                                    color = ColorLinkTheme.colors.secondary
+                                )
+                            }
+                        }
+                    } else {
+                        GlassSurface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.mdp()),
+                            shape = CircleShape
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Pack complete!",
+                                    style = ColorLinkTheme.typography.headlineMd,
+                                    color = ColorLinkTheme.colors.secondary
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.mdp()))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.mdp())
+                    ) {
+                        GlassButton(
+                            text = "Replay",
+                            icon = Icons.Default.Refresh,
+                            onClick = onReplay,
+                            modifier = Modifier.weight(1f)
+                        )
+                        GlassButton(
+                            text = "Levels",
+                            icon = Icons.Default.Apps,
+                            onClick = onLevels,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StarBadgeItem(
+    title: String,
+    subLine: String,
+    earned: Boolean,
+    delayMs: Int
+) {
+    val scale = remember { androidx.compose.animation.core.Animatable(0.6f) }
+    LaunchedEffect(earned) {
+        if (earned) {
+            delay(delayMs.toLong())
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(120, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+    ) {
+        if (earned) {
+            Box(
+                modifier = Modifier
+                    .size(44.mdp())
+                    .shadow(
+                        elevation = 12.mdp(),
+                        shape = CircleShape,
+                        spotColor = NeonGlass.Gold.copy(alpha = 0.5f),
+                        ambientColor = NeonGlass.Gold.copy(alpha = 0.5f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    tint = NeonGlass.Gold,
+                    modifier = Modifier.size(44.mdp())
+                )
+            }
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.Star,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.12f),
+                modifier = Modifier.size(44.mdp())
+            )
+        }
+        Spacer(modifier = Modifier.height(6.mdp()))
+        Text(
+            text = title,
+            style = ColorLinkTheme.typography.labelLg.copy(fontSize = 13.msp(), fontWeight = FontWeight.Bold),
+            color = if (earned) NeonGlass.TextStrong else NeonGlass.TextFaint
+        )
+        Text(
+            text = subLine,
+            style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.5.msp()),
+            color = if (earned) NeonGlass.TextMuted else NeonGlass.TextFaint
+        )
     }
 }
 
