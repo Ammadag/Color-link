@@ -1095,7 +1095,7 @@ tinted glass, not grey).
 
 ---
 
-### U2 — The board: wells, gem dots, glowing lines, glass mixer · Type: UI · Status: READY
+### U2 — The board: wells, gem dots, glowing lines, glass mixer · Type: UI · Status: DONE (adc4404)
 
 All in `GameBoard.kt` (`DrawScope` code), `DotNode.kt`, `MixerNode.kt`. Sizes are fractions of the cell `C`.
 1. **Tray.** The board sits in a `GlassSurface(strong = true)` radius 30, padding 12. Remove the old 16 dp
