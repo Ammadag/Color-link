@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R12 — R11 leftovers: mixer tests and fill feedback (review 8, 2026-12-04) · Severity: LOW · Status: READY
+### R12 — R11 leftovers: mixer tests and fill feedback (review 8, 2026-12-04) · Severity: LOW · Status: DONE (41a34fa)
 
 Review of `bd5617d` (R11; it was committed with F17's title by mistake — §0 rule 7: the title must be the heading
 of the item being done). Points 1, 2, 3, 5, 6 are correct; `SolutionReplayTest` passes for all 970 bundled levels,
