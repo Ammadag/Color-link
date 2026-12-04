@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R15 — Alignment fixes from device screenshots (review 11, 2026-12-04) · Severity: HIGH · Status: READY
+### R15 — Alignment fixes from device screenshots (review 11, 2026-12-04) · Severity: HIGH · Status: DONE (2f4d512)
 
 From the developer's phone screenshots (Home, Levels, Gameplay, level complete). Do this after R14.
 1. **Root cause — text sits at the top of every glass pill, chip and button.** `GlassSurface` wraps its content in a
@@ -159,7 +159,7 @@ From the developer's phone screenshots (Home, Levels, Gameplay, level complete).
 **Check:** take the same four screenshots again after the fix — in every pill, chip and button the text is
 vertically centred; the three stat labels and values line up; the three dock labels line up.
 
-### R14 — R13 leftovers: bottom insets, mixer size, Home (review 10, 2026-12-04) · Severity: MEDIUM · Status: READY
+### R14 — R13 leftovers: bottom insets, mixer size, Home (review 10, 2026-12-04) · Severity: MEDIUM · Status: DONE (0b10ecd)
 
 Review of `e53f6de` (R13). Points 1, 2, 4, 5, 7 and 10 are done and correct (touch mapping test, hint dialog,
 overlays blurred, mixer chip, score bar, sheet entrance). These were skipped or half done — do each one:
