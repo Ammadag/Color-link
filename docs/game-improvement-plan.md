@@ -1122,7 +1122,7 @@ colour-blind setting still shows glyphs.
 
 ---
 
-### U3 — Gameplay screen: header, stats strip, status chip, tool dock · Type: UI · Status: READY
+### U3 — Gameplay screen: header, stats strip, status chip, tool dock · Type: UI · Status: DONE (396cbf6)
 
 Layout (top → bottom, horizontal padding 20, gaps 14): header · stats strip · *(flexible area: board tray
 centred, then status chip, 14 apart)* · tool dock · 24 bottom padding.
