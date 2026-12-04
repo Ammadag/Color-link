@@ -3,6 +3,7 @@ package com.example.colorlink.data
 import com.example.colorlink.data.mapper.toDomain
 import com.example.colorlink.data.model.LevelPackDto
 import com.example.colorlink.domain.model.BoardPosition
+import com.example.colorlink.domain.model.DotKind
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,6 +19,14 @@ class LevelContentTest {
         isLenient = true
     }
 
+    private val VALID_MIXES = mapOf(
+        setOf("RED", "BLUE") to "PURPLE",
+        setOf("RED", "YELLOW") to "ORANGE",
+        setOf("BLUE", "YELLOW") to "GREEN",
+        setOf("RED", "WHITE") to "PINK",
+        setOf("BLUE", "WHITE") to "CYAN"
+    )
+
     @Test
     fun validateAllBundledLevels() {
         val levelsDir = File("src/commonMain/composeResources/files/levels")
@@ -31,7 +40,6 @@ class LevelContentTest {
             val jsonText = file.readText()
             val packDto = json.decodeFromString<LevelPackDto>(jsonText)
 
-            // Rule 4: level ids unique and numbers 1..levels.size
             val ids = packDto.levels.map { it.id }
             assertEquals("Duplicate level IDs in pack $packId", ids.size, ids.toSet().size)
 
@@ -45,15 +53,23 @@ class LevelContentTest {
                     levelDto.difficultyRating != null && levelDto.difficultyRating!! > 0
                 )
 
+                // F17 mixer checks
+                levelDto.mixers?.forEach { mixer ->
+                    val expectedOutput = VALID_MIXES[mixer.inputs.map { it.uppercase() }.toSet()]
+                    assertEquals(
+                        "Pack $packId level ${levelDto.id} mixer ${mixer.id} has invalid mix ${mixer.inputs}",
+                        expectedOutput,
+                        mixer.output.uppercase()
+                    )
+                }
+
                 val level = try {
                     levelDto.toDomain()
                 } catch (e: Exception) {
                     throw AssertionError("Pack $packId level ${levelDto.id} failed to map: ${e.message}", e)
                 }
 
-                // Rule 2: Each color used by exactly 1 pair; no two dots share a cell; all dots inside grid
                 val dotPositions = mutableSetOf<BoardPosition>()
-                val colorsCount = mutableMapOf<com.example.colorlink.domain.model.DotColor, Int>()
 
                 for (dot in level.dots) {
                     val pos = dot.position
@@ -62,26 +78,33 @@ class LevelContentTest {
                         pos.row in 0 until level.rows && pos.column in 0 until level.columns
                     )
 
-                    val isMixerPos = levelDto.mixers?.any { it.position.row == pos.row && it.position.col == pos.column } == true
-                    if (!isMixerPos) {
-                        assertTrue(
-                            "Pack $packId level ${level.id} multiple dots share position $pos",
-                            dotPositions.add(pos)
-                        )
-                    }
-
-                    colorsCount[dot.color] = (colorsCount[dot.color] ?: 0) + 1
-                }
-
-                for ((color, count) in colorsCount) {
-                    assertEquals(
-                        "Pack $packId level ${level.id} color $color used by $count dots (expected 2)",
-                        2,
-                        count
+                    assertTrue(
+                        "Pack $packId level ${level.id} multiple dots share position $pos",
+                        dotPositions.add(pos)
                     )
                 }
 
-                // Rule 3: Solution checks
+                // Rule 2: Each color has either 2 endpoint dots, or 1 endpoint dot + exactly 1 mixer listing it as input
+                for (dot in level.dots.filter { it.kind == DotKind.Endpoint }) {
+                    val endpointCount = level.dots.count { it.kind == DotKind.Endpoint && it.color == dot.color }
+                    val isMixerInput = level.dots.any { it.kind == DotKind.Mixer && dot.color in it.inputs }
+
+                    if (isMixerInput) {
+                        assertEquals(
+                            "Pack $packId level ${level.id} mixer input color ${dot.color} should have exactly 1 endpoint dot",
+                            1,
+                            endpointCount
+                        )
+                    } else {
+                        assertEquals(
+                            "Pack $packId level ${level.id} color ${dot.color} should have exactly 2 endpoint dots",
+                            2,
+                            endpointCount
+                        )
+                    }
+                }
+
+                // Solution checks
                 if (level.solutions.isNotEmpty()) {
                     val coveredCells = mutableSetOf<BoardPosition>()
 
@@ -92,26 +115,20 @@ class LevelContentTest {
                             path.size >= 2
                         )
 
-                        // Path starts and ends on pair dots
-                        val pairDots = level.dots.filter { it.color == solution.color }
-                        assertEquals(
-                            "Pack $packId level ${level.id} should have 2 dots for ${solution.color}",
-                            2,
-                            pairDots.size
-                        )
+                        val pairDots = level.dots.filter { it.color == solution.color || (it.kind == DotKind.Mixer && solution.color in it.inputs) }
                         val startPos = path.first()
                         val endPos = path.last()
                         val dotPositionsOfPair = pairDots.map { it.position }.toSet()
+
                         assertTrue(
-                            "Pack $packId level ${level.id} solution start $startPos is not a dot for ${solution.color}",
+                            "Pack $packId level ${level.id} solution start $startPos is not a valid dot for ${solution.color}",
                             dotPositionsOfPair.contains(startPos)
                         )
                         assertTrue(
-                            "Pack $packId level ${level.id} solution end $endPos is not a dot for ${solution.color}",
+                            "Pack $packId level ${level.id} solution end $endPos is not a valid dot for ${solution.color}",
                             dotPositionsOfPair.contains(endPos)
                         )
 
-                        // Orthogonal & adjacent steps, no duplicate cells in same path
                         for (i in 0 until path.size - 1) {
                             val curr = path[i]
                             val next = path[i + 1]
@@ -123,8 +140,7 @@ class LevelContentTest {
                             )
                         }
 
-                        // No cell used twice across any path (except mixer cells which receive both input paths)
-                        val mixerPositions = levelDto.mixers?.map { BoardPosition(it.position.row, it.position.col) }?.toSet() ?: emptySet()
+                        val mixerPositions = level.dots.filter { it.kind == DotKind.Mixer }.map { it.position }.toSet()
                         for (pos in path) {
                             if (pos !in mixerPositions) {
                                 assertTrue(
@@ -137,7 +153,6 @@ class LevelContentTest {
                         }
                     }
 
-                    // All rows * columns cells covered
                     val totalCells = level.rows * level.columns
                     assertEquals(
                         "Pack $packId level ${level.id} solution does not cover all $totalCells cells",

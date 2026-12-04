@@ -90,6 +90,6 @@ class LevelRepositoryImpl(
     }
 
     private companion object {
-        val PACK_IDS = listOf("warmup", "easy", "medium", "hard", "expert", "master")
+        val PACK_IDS = listOf("warmup", "easy", "mixlab", "medium", "hard", "expert", "master")
     }
 }

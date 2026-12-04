@@ -44,45 +44,50 @@ object GameplayValidator {
             return MoveResult.Invalid(InvalidMoveReason.NotAdjacent)
         }
 
-        // Check if targetCell is a dot
+        // Check if targetCell is a dot or mixer
         val dotAtTarget = level.dots.find { it.position == targetCell }
         if (dotAtTarget != null) {
-            if (dotAtTarget.color == activePath.color) {
-                // Same color dot - Complete Path
-                // Ensure it's not the START dot
-                if (targetCell != activePath.cells.first()) {
+            if (dotAtTarget.kind == DotKind.Endpoint) {
+                if (dotAtTarget.color == activePath.color) {
+                    // Same color dot - Complete Path
+                    if (targetCell != activePath.cells.first()) {
+                        return MoveResult.Completed(activePath.copy(cells = activePath.cells + targetCell, isCompleted = true))
+                    } else {
+                        return MoveResult.Invalid(InvalidMoveReason.NotAdjacent)
+                    }
+                } else {
+                    // Other color dot
+                    return MoveResult.Invalid(InvalidMoveReason.OtherColorDot)
+                }
+            } else if (dotAtTarget.kind == DotKind.Mixer) {
+                if (activePath.color in dotAtTarget.inputs) {
+                    // Valid mixer input - Complete Path into mixer
                     return MoveResult.Completed(activePath.copy(cells = activePath.cells + targetCell, isCompleted = true))
                 } else {
-                    return MoveResult.Invalid(InvalidMoveReason.NotAdjacent)
+                    return MoveResult.Invalid(InvalidMoveReason.OtherColorDot)
                 }
-            } else {
-                // Other color dot
-                return MoveResult.Invalid(InvalidMoveReason.OtherColorDot)
             }
         }
-
-        // Check if occupied by other path (and not a dot)
-        // Rule (F20): Drawing through another color's path cuts it. It is a valid move.
-        // It's no longer invalid to enter an occupied cell, unless it's a dot.
 
         // Valid Append
         return MoveResult.Valid(activePath.copy(cells = activePath.cells + targetCell))
     }
 
     fun allPairsConnected(level: Level, paths: List<ColorPath>): Boolean {
-        val requiredColors = level.dots.map { it.color }.distinct()
-        return requiredColors.all { color ->
+        val endpointColors = level.dots.filter { it.kind == DotKind.Endpoint }.map { it.color }.distinct()
+        return endpointColors.all { color ->
             paths.any { it.color == color && it.isCompleted }
         }
     }
 
     fun emptyCells(level: Level, paths: List<ColorPath>): Set<BoardPosition> {
         val occupiedCells = paths.flatMap { it.cells }.toSet()
+        val mixerPositions = level.dots.filter { it.kind == DotKind.Mixer }.map { it.position }.toSet()
         val result = mutableSetOf<BoardPosition>()
         for (r in 0 until level.rows) {
             for (c in 0 until level.columns) {
                 val pos = BoardPosition(r, c)
-                if (pos !in level.blockedCells && pos !in occupiedCells) {
+                if (pos !in level.blockedCells && pos !in occupiedCells && pos !in mixerPositions) {
                     result.add(pos)
                 }
             }

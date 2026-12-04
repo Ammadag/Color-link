@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.colorlink.core.ui.components.DotNode
+import com.example.colorlink.core.ui.components.MixerNode
 import com.example.colorlink.core.ui.components.ShapeGlyph
 import com.example.colorlink.core.ui.components.toComposeColor
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
@@ -141,7 +142,7 @@ fun GameBoard(
             }
         }
 
-        // 3. Dots
+        // 3. Dots & Mixers
         level.dots.forEach { dot ->
             val isActive = activePath?.color == dot.color
 
@@ -155,19 +156,31 @@ fun GameBoard(
                     .size(cellSizeDp),
                 contentAlignment = Alignment.Center
             ) {
-                DotNode(
-                    color = dot.color,
-                    isActive = isActive,
-                    dotSize = cellSizeDp * 0.6f
-                )
-                if (colorBlindMode) {
-                    val s = dot.shape
-                    if (s != null) {
-                        ShapeGlyph(
-                            shape = s,
-                            color = colors.background.copy(alpha = 0.85f),
-                            modifier = Modifier.size(cellSizeDp * 0.25f)
-                        )
+                if (dot.kind == com.example.colorlink.domain.model.DotKind.Mixer) {
+                    val isFilled = dot.inputs.all { inputColor ->
+                        paths.any { it.color == inputColor && it.isCompleted && it.cells.lastOrNull() == dot.position }
+                    }
+                    MixerNode(
+                        outputColor = dot.color,
+                        inputColors = dot.inputs,
+                        isFilled = isFilled,
+                        size = cellSizeDp * 0.7f
+                    )
+                } else {
+                    DotNode(
+                        color = dot.color,
+                        isActive = isActive,
+                        dotSize = cellSizeDp * 0.6f
+                    )
+                    if (colorBlindMode) {
+                        val s = dot.shape
+                        if (s != null) {
+                            ShapeGlyph(
+                                shape = s,
+                                color = colors.background.copy(alpha = 0.85f),
+                                modifier = Modifier.size(cellSizeDp * 0.25f)
+                            )
+                        }
                     }
                 }
             }

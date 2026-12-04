@@ -1,6 +1,7 @@
 package com.example.colorlink.feature.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -142,11 +146,29 @@ fun HomeScreen(
                             modifier = Modifier.size(23.sdp())
                         )
                         Spacer(modifier = Modifier.height(ColorLinkTheme.spacing.unit))
-                        Text(
-                            text = "Levels",
-                            style = ColorLinkTheme.typography.headlineMd,
-                            color = ColorLinkTheme.colors.onSurface
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "Levels",
+                                style = ColorLinkTheme.typography.headlineMd,
+                                color = ColorLinkTheme.colors.onSurface
+                            )
+                            Spacer(modifier = Modifier.width(6.sdp()))
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(ColorLinkTheme.colors.secondaryContainer)
+                                    .padding(horizontal = 6.sdp(), vertical = 2.sdp())
+                            ) {
+                                Text(
+                                    text = "New: Mix Lab",
+                                    style = ColorLinkTheme.typography.labelSm,
+                                    color = ColorLinkTheme.colors.onSecondaryContainer
+                                )
+                            }
+                        }
                         Text(
                             text = state.unlockedWorldInfo,
                             style = ColorLinkTheme.typography.labelSm,

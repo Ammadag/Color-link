@@ -100,6 +100,21 @@ fun GameplayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
+                if (state.level?.packId == "mixlab" && state.level.number == 1 && state.paths.isEmpty()) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = ColorLinkTheme.spacing.stackSm)
+                    ) {
+                        Text(
+                            text = "Mixers blend colors. Bring the red and blue lines together here to make purple.",
+                            style = ColorLinkTheme.typography.labelLg,
+                            color = ColorLinkTheme.colors.gamePurple,
+                            modifier = Modifier.padding(all = ColorLinkTheme.spacing.stackSm)
+                        )
+                    }
+                }
+
                 if (state.emptyCellsHint.isNotEmpty()) {
                     GlassCard(
                         modifier = Modifier
