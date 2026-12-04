@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: F17 (app side)
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R11
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **F17**. (F1–F16, F18, F20 and R0–R10 are `DONE`.)
+   **R11**. (F1–F18, F20 and R0–R10 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -114,6 +114,49 @@ composables").
 4. **iOS default (F18 step 5):** in `iosMain`, on first launch only (no stored value yet), if
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
+
+### R11 — Mix Lab cannot be won: the second line into a mixer cuts the first (review 7, 2026-12-04) · Severity: CRITICAL · Status: READY
+
+Review of `92a85b6` (F17). Data mapping, the validator's mixer rules, the mixer drawing and `LevelContentTest` are
+correct. But the gameplay use cases were not updated for two lines sharing one cell, so **no Mix Lab level and no
+Saturday daily can be completed**, and F17 added no gameplay tests.
+1. **Bug — `ApplyCutsUseCase` cuts at the mixer.** Both input paths end on the mixer cell. When the second input
+   enters the mixer, `path.cells.takeWhile { it !in activeCells }` drops the mixer cell from the first input and
+   sets `isCompleted = false`, so the mixer never has both inputs and the win check never passes. Fix: give the use
+   case the level's mixer positions (`invoke(level: Level, pathsAtStrokeStart, active)` or a
+   `sharedCells: Set<BoardPosition>` parameter) and **ignore mixer cells when cutting** (remove them from
+   `activeCells`). Update every caller in `GameplayViewModel`.
+2. **Bug — touching a mixer starts a path.** `StartPathUseCase` finds the mixer in `level.dots` and starts a new
+   path in the mixer's *output* color (e.g. a green line out of the mixer). F17 rule: touching a mixer does
+   nothing. Fix: if the dot at the touched cell is `DotKind.Mixer`, return `existingPaths to null`.
+3. **Guard test — replay every bundled solution through the real rules.** New `SolutionReplayTest` in
+   `data/src/androidUnitTest` (next to `LevelContentTest`; read the JSON files the same way). For **every level in
+   every pack file** (warmup…master, mixlab, daily): start from no paths and, for each solution path in file order,
+   run `StartPathUseCase` on its first cell, then for each next cell `GameplayValidator.validateMove` + 
+   `ApplyCutsUseCase` exactly as `GameplayViewModel` does, and assert the last move returns `Completed`. After all
+   paths: `GameplayValidator.checkWinCondition(level, paths)` is true. Run it a second time with every path that does
+   **not** end on a mixer drawn in reverse (from its end dot). This test must fail on the current code and pass after
+   points 1–2. If the ViewModel's stroke logic is too entangled to mirror, extract it into a small domain helper
+   used by both (no behaviour change).
+4. **Missing F17 tests** (in `:domain`, `GameplayValidatorTest` / use-case tests): red completes into a red/blue
+   mixer; green is rejected there; touching a mixer starts nothing; drawing blue into the mixer after red keeps red
+   completed; cutting red elsewhere (another color crosses it) empties the mixer (`isFilled` false — move that
+   check into a domain function `GameplayValidator.isMixerFilled(level, mixer, paths)` and use it in `GameBoard`);
+   win requires both inputs. Mapper test in `:data`: a mixer level maps to 1 start dot per input pair + 1 Mixer dot,
+   no end dots at the mixer.
+5. **Coach mark shows the wrong colors.** It always says "red and blue … purple", but Mix Lab level 1 mixes **blue +
+   yellow → green**. Build the text from the level's first mixer: "Mixers blend colors. Bring the {input1} and
+   {input2} lines together here to make {output}." (lower-case color names). Show it **once**: store
+   `mixLabCoachSeen` in settings and set it when the player completes Mix Lab level 1 or dismisses the card (add a
+   small close ✕).
+6. **"New: Mix Lab" badge never goes away** and shows even while Mix Lab is still locked. Show it only when the
+   pack is unlocked (`GetPacksWithUnlockStateUseCase`) **and** a stored `mixLabOpened` setting is false; set it to
+   true when the player opens Level Selection on the Mix Lab tab or starts any Mix Lab level.
+7. **Mixer fill feedback** (F17 UI rule): when a mixer becomes filled, animate the fill (scale 0.6→1 with
+   `animateFloatAsState`, ~250 ms) and do a light haptic (`LocalHapticFeedback`, `TextHandleMove`). No other change
+   to the look.
+8. After this item, **play Mix Lab level 1 and level 16 (two mixers) to the end on the emulator** and say so in
+   the report.
 
 ### R10 — Home crashes on start; daily reward not wired; R8/R9 leftovers (review 6, 2026-12-03) · Severity: CRITICAL · Status: DONE (007481c)
 
@@ -860,7 +903,7 @@ Chinese/Japanese men), and even the new palette can't keep 10 colors apart for e
 
 ---
 
-### F17 — Color Mixers & the "Mix Lab" pack (signature mechanic) · Type: FEATURE · Status: DONE (92a85b6)
+### F17 — Color Mixers & the "Mix Lab" pack (signature mechanic) · Type: FEATURE · Status: DONE (92a85b6) — incomplete; finished by R11
 
 **Decision (D2, 2026-12-02).** The game's own mechanic: **two colored lines meet in a mixer and blend into a new
 color.** It fits the name, looks great in screenshots, and isn't in the Flow Free family (which already owns
