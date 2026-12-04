@@ -860,7 +860,7 @@ Chinese/Japanese men), and even the new palette can't keep 10 colors apart for e
 
 ---
 
-### F17 — Color Mixers & the "Mix Lab" pack (signature mechanic) · Type: FEATURE · Status: READY (implement after F14)
+### F17 — Color Mixers & the "Mix Lab" pack (signature mechanic) · Type: FEATURE · Status: DONE (92a85b6)
 
 **Decision (D2, 2026-12-02).** The game's own mechanic: **two colored lines meet in a mixer and blend into a new
 color.** It fits the name, looks great in screenshots, and isn't in the Flow Free family (which already owns
