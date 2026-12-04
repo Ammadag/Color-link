@@ -15,6 +15,8 @@ data class LevelSelectionState(
     val selectedPackId: String = "warmup",
     val completedCount: Int = 0,
     val totalCount: Int = 0,
+    val starsEarned: Int = 0,
+    val completedPackIds: Set<String> = emptySet(),
     val errorMessage: String? = null
 )
 

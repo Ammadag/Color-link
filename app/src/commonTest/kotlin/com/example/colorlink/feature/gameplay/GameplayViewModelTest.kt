@@ -395,6 +395,19 @@ class GameplayViewModelTest {
     }
 
     @Test
+    fun useHintWhenZeroHintsOpensBuyDialogWithoutSpendingCoins() = vmTest {
+        viewModel.handleIntent(GameplayIntent.LoadLevel("l1"))
+        userStatsRepository.updateHints(0)
+        userStatsRepository.updateCoins(50)
+
+        viewModel.handleIntent(GameplayIntent.UseHint)
+
+        assertTrue(viewModel.state.value.showBuyHintDialog)
+        assertEquals(50, userStatsRepository.statsFlow.value.coins)
+        assertEquals(0, userStatsRepository.statsFlow.value.hints)
+    }
+
+    @Test
     fun buyingHintDeductsCoinsShowsHintAndClosesDialog() = vmTest {
         val levelWithSolution = tinyLevel.copy(
             solutions = listOf(

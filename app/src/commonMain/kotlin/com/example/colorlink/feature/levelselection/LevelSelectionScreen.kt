@@ -95,7 +95,7 @@ fun LevelSelectionScreen(
             ) {
                 items(state.packs) { pack ->
                     val isSelected = state.selectedPackId == pack.id
-                    val isPackCompleted = state.levels.isNotEmpty() && isSelected && state.completedCount == state.totalCount
+                    val isPackCompleted = state.completedPackIds.contains(pack.id)
 
                     GlassSurface(
                         modifier = Modifier

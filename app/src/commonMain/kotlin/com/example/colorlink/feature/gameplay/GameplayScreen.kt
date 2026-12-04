@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,11 +65,14 @@ import com.example.colorlink.core.ui.components.GlassCard
 import com.example.colorlink.core.ui.components.GlassIconButton
 import com.example.colorlink.core.ui.components.GlassSurface
 import com.example.colorlink.core.ui.components.PrimaryGlowButton
+import com.example.colorlink.core.ui.components.toComposeColor
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.NeonGlass
 import com.example.colorlink.core.ui.theme.mdp
 import com.example.colorlink.core.ui.theme.msp
+import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.DotKind
+import com.example.colorlink.domain.model.Level
 import com.example.colorlink.domain.model.LinkIqTier
 import com.example.colorlink.feature.gameplay.components.GameBoard
 
@@ -172,6 +177,8 @@ fun GameplayScreen(
 
                 // 4. Status Chip
                 GameplayStatusChip(
+                    level = state.level,
+                    paths = state.paths,
                     hasEmptyCells = state.emptyCellsHint.isNotEmpty(),
                     completedCount = state.paths.count { it.isCompleted },
                     pairsCount = pairs
@@ -183,132 +190,126 @@ fun GameplayScreen(
                 GameplayToolDock(
                     hintCount = state.hintCount,
                     onUndo = { onIntent(GameplayIntent.Undo) },
-                    onHint = {
-                        if (state.hintCount > 0) {
-                            onIntent(GameplayIntent.UseHint)
-                        } else {
-                            onIntent(GameplayIntent.BuyHintClicked)
-                        }
-                    },
+                    onHint = { onIntent(GameplayIntent.UseHint) },
                     onRestart = { onIntent(GameplayIntent.Restart) }
                 )
             }
-        }
 
-        // Pause overlay
-        if (state.isPaused) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(NeonGlass.Ground.copy(alpha = 0.6f))
-                    .clickable { onIntent(GameplayIntent.ResumeClicked) },
-                contentAlignment = Alignment.Center
-            ) {
-                GlassSurface(
-                    modifier = Modifier.padding(24.mdp()),
-                    shape = RoundedCornerShape(28.mdp()),
-                    strong = true
+            // Pause overlay
+            if (state.isPaused) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(NeonGlass.Ground.copy(alpha = 0.6f))
+                        .clickable { onIntent(GameplayIntent.ResumeClicked) },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
+                    GlassSurface(
                         modifier = Modifier.padding(24.mdp()),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        shape = RoundedCornerShape(28.mdp()),
+                        strong = true
                     ) {
-                        Text(
-                            text = "Paused",
-                            style = ColorLinkTheme.typography.headlineLg,
-                            color = NeonGlass.TextStrong
-                        )
-                        Spacer(modifier = Modifier.height(20.mdp()))
-                        PrimaryGlowButton(
-                            text = "Resume",
-                            onClick = { onIntent(GameplayIntent.ResumeClicked) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(12.mdp()))
-                        GlassButton(
-                            text = "Quit to Levels",
-                            onClick = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Column(
+                            modifier = Modifier.padding(24.mdp()),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Paused",
+                                style = ColorLinkTheme.typography.headlineLg,
+                                color = NeonGlass.TextStrong
+                            )
+                            Spacer(modifier = Modifier.height(20.mdp()))
+                            PrimaryGlowButton(
+                                text = "Resume",
+                                onClick = { onIntent(GameplayIntent.ResumeClicked) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(12.mdp()))
+                            GlassButton(
+                                text = "Quit to Levels",
+                                onClick = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Buy hint dialog
-        if (state.showBuyHintDialog) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(NeonGlass.Ground.copy(alpha = 0.6f))
-                    .clickable { onIntent(GameplayIntent.DismissBuyHintDialog) },
-                contentAlignment = Alignment.Center
-            ) {
-                GlassSurface(
-                    modifier = Modifier.padding(24.mdp()),
-                    shape = RoundedCornerShape(28.mdp()),
-                    strong = true
+            // Buy hint dialog
+            if (state.showBuyHintDialog) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(NeonGlass.Ground.copy(alpha = 0.6f))
+                        .clickable { onIntent(GameplayIntent.DismissBuyHintDialog) },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
+                    GlassSurface(
                         modifier = Modifier.padding(24.mdp()),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        shape = RoundedCornerShape(28.mdp()),
+                        strong = true
                     ) {
-                        Text(
-                            text = "Get More Hints",
-                            style = ColorLinkTheme.typography.headlineMd,
-                            color = NeonGlass.TextStrong
-                        )
-                        Spacer(modifier = Modifier.height(8.mdp()))
-                        Text(
-                            text = "1 Hint = 50 Coins",
-                            style = ColorLinkTheme.typography.bodyLg,
-                            color = NeonGlass.TextMuted
-                        )
-                        Spacer(modifier = Modifier.height(20.mdp()))
-                        PrimaryGlowButton(
-                            text = "Buy 1 Hint (50 Coins)",
-                            onClick = { onIntent(GameplayIntent.BuyHintClicked) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(12.mdp()))
-                        GlassButton(
-                            text = "Cancel",
-                            onClick = { onIntent(GameplayIntent.DismissBuyHintDialog) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Column(
+                            modifier = Modifier.padding(24.mdp()),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Get More Hints",
+                                style = ColorLinkTheme.typography.headlineMd,
+                                color = NeonGlass.TextStrong
+                            )
+                            Spacer(modifier = Modifier.height(8.mdp()))
+                            Text(
+                                text = "1 Hint = 50 Coins",
+                                style = ColorLinkTheme.typography.bodyLg,
+                                color = NeonGlass.TextMuted
+                            )
+                            Spacer(modifier = Modifier.height(20.mdp()))
+                            PrimaryGlowButton(
+                                text = "Buy 1 Hint (50 Coins)",
+                                onClick = { onIntent(GameplayIntent.BuyHintClicked) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(12.mdp()))
+                            GlassButton(
+                                text = "Cancel",
+                                onClick = { onIntent(GameplayIntent.DismissBuyHintDialog) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Level Complete Overlay
-        AnimatedVisibility(
-            visible = state.isCompleted,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            LevelCompleteOverlay(
-                packName = state.level?.packId ?: "PACK",
-                levelNumber = state.level?.number ?: 1,
-                stars = state.stars,
-                timeSeconds = state.timeSeconds,
-                parSeconds = state.parSeconds,
-                moves = state.moveCount,
-                pairs = state.level?.dots?.filter { it.kind == DotKind.Endpoint }?.map { it.color }?.distinct()?.size ?: 0,
-                perfect = state.perfect,
-                fast = state.fast,
-                best = state.bestMoves ?: state.moveCount,
-                liveScore = state.liveScore,
-                linkIq = state.linkIq,
-                linkIqDelta = state.linkIqDelta,
-                coinsAwarded = state.coinsAwarded,
-                packBonusAwarded = state.packBonusAwarded,
-                hasNextLevel = state.nextLevelId != null,
-                isDaily = state.isDaily,
-                onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
-                onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
-                onLevels = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) }
-            )
+            // Level Complete Overlay
+            AnimatedVisibility(
+                visible = state.isCompleted,
+                enter = androidx.compose.animation.slideInVertically(animationSpec = tween(300, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(animationSpec = tween(300)),
+                exit = fadeOut(animationSpec = tween(200))
+            ) {
+                LevelCompleteOverlay(
+                    packName = state.packTitle.ifEmpty { state.level?.packId ?: "PACK" },
+                    levelNumber = state.level?.number ?: 1,
+                    stars = state.stars,
+                    timeSeconds = state.timeSeconds,
+                    parSeconds = state.parSeconds,
+                    moves = state.moveCount,
+                    pairs = state.level?.dots?.filter { it.kind == DotKind.Endpoint }?.map { it.color }?.distinct()?.size ?: 0,
+                    perfect = state.perfect,
+                    fast = state.fast,
+                    best = state.bestMoves ?: state.moveCount,
+                    liveScore = state.liveScore,
+                    linkIq = state.linkIq,
+                    linkIqDelta = state.linkIqDelta,
+                    coinsAwarded = state.coinsAwarded,
+                    packBonusAwarded = state.packBonusAwarded,
+                    hasNextLevel = state.nextLevelId != null,
+                    isDaily = state.isDaily,
+                    onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
+                    onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
+                    onLevels = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) }
+                )
+            }
         }
     }
 }
@@ -459,7 +460,9 @@ private fun GameplayStatsStrip(
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize(liveScore / 100f)
+                            .fillMaxHeight()
+                            .fillMaxWidth(liveScore / 100f)
+                            .clip(CircleShape)
                             .background(scoreColor)
                     )
                 }
@@ -470,15 +473,13 @@ private fun GameplayStatsStrip(
 
 @Composable
 private fun GameplayStatusChip(
+    level: Level?,
+    paths: List<ColorPath>,
     hasEmptyCells: Boolean,
     completedCount: Int,
     pairsCount: Int
 ) {
-    val message = if (hasEmptyCells) {
-        "Cover every box to finish"
-    } else {
-        "$completedCount of $pairsCount links"
-    }
+    val firstMixer = level?.dots?.find { it.kind == DotKind.Mixer }
     val textColor = if (hasEmptyCells) Color(0xFFFFB463) else NeonGlass.Text
 
     GlassSurface(
@@ -489,11 +490,42 @@ private fun GameplayStatusChip(
             modifier = Modifier.padding(horizontal = 14.mdp()),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = message,
-                style = ColorLinkTheme.typography.bodyLg.copy(fontSize = 13.msp()),
-                color = textColor
-            )
+            if (hasEmptyCells) {
+                Text(
+                    text = "Cover every box to finish",
+                    style = ColorLinkTheme.typography.bodyLg.copy(fontSize = 13.msp()),
+                    color = textColor
+                )
+            } else if (firstMixer != null) {
+                val isFilled = com.example.colorlink.domain.logic.GameplayValidator.isMixerFilled(level, firstMixer, paths)
+                val in1Color = firstMixer.inputs.firstOrNull()?.toComposeColor(ColorLinkTheme.colors) ?: Color.Red
+                val in2Color = firstMixer.inputs.drop(1).firstOrNull()?.toComposeColor(ColorLinkTheme.colors) ?: Color.Blue
+                val outColor = firstMixer.color.toComposeColor(ColorLinkTheme.colors)
+
+                val in1Name = firstMixer.inputs.firstOrNull()?.name?.lowercase() ?: "red"
+                val in2Name = firstMixer.inputs.drop(1).firstOrNull()?.name?.lowercase() ?: "blue"
+                val outName = firstMixer.color.name.lowercase().replaceFirstChar { it.uppercase() }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(11.mdp()).clip(CircleShape).background(in1Color))
+                    Text(text = " + ", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                    Box(modifier = Modifier.size(11.mdp()).clip(CircleShape).background(in2Color))
+                    Text(text = " → ", style = ColorLinkTheme.typography.labelSm, color = NeonGlass.TextMuted)
+                    Box(modifier = Modifier.size(13.mdp()).clip(CircleShape).background(outColor))
+                    Spacer(modifier = Modifier.width(6.mdp()))
+                    if (isFilled) {
+                        Text(text = "$outName mixed", style = ColorLinkTheme.typography.labelLg.copy(fontSize = 13.msp(), fontWeight = FontWeight.Bold), color = outColor)
+                    } else {
+                        Text(text = "Bring $in1Name and $in2Name together", style = ColorLinkTheme.typography.bodyLg.copy(fontSize = 13.msp()), color = NeonGlass.Text)
+                    }
+                }
+            } else {
+                Text(
+                    text = "$completedCount of $pairsCount links",
+                    style = ColorLinkTheme.typography.bodyLg.copy(fontSize = 13.msp()),
+                    color = textColor
+                )
+            }
         }
     }
 }

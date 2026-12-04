@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: U1 (UI redesign, §2b), then U2 … U7
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R13
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **U1, U2, U3, U4, U5, U6, U7** (§2b) — strictly in this order, one at a time. (F1–F18, F20 and R0–R12 are `DONE`.)
+   **R13** (then stop). (F1–F18, F20, R0–R12 and U1–U7 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -114,6 +114,50 @@ composables").
 4. **iOS default (F18 step 5):** in `iosMain`, on first launch only (no stored value yet), if
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
+
+### R13 — Redesign review: board touch offset, hint bought without asking, system bars (review 9, 2026-12-04) · Severity: CRITICAL · Status: READY
+
+Review of U2–U7 (`adc4404` … `048216a`; they were all done in one run although the prompt said to stop after U2 —
+§0 rule 11). The new look is mostly right; these are wrong or missing:
+1. **Bug — touches land on the wrong cell (U2).** `rememberBoardPointerInput` is on the outer `GlassSurface`
+   (which includes the 12 px tray padding), but cells are drawn inside the padded `BoxWithConstraints`. A touch is
+   mapped with the outer width, so it is off by up to 12 px + a fraction of a cell — near the right/bottom edges
+   of 9×9 and 10×10 boards it picks the neighbouring cell. Fix: put the pointer input on the inner padded box (the
+   same coordinate space as the drawing). **Test:** extract the offset→cell mapping into a pure function and test
+   that the centre of every cell, and points 1 px inside each cell's edges, map to that cell for 5×5 and 10×10.
+2. **Bug — a hint is bought without asking (U3).** With 0 hints the dock sends `BuyHintClicked`, which buys a hint
+   for 50 coins at once. The dock must always send `UseHint`; the ViewModel already opens the buy dialog when the
+   count is 0, and only the dialog's Buy button sends `BuyHintClicked`. **Test** (`GameplayViewModelTest`, `vmTest`):
+   0 hints + `UseHint` → `showBuyHintDialog` true and coins unchanged.
+3. **System bars (U3–U7).** The app is edge-to-edge (`enableEdgeToEdge()`), but only Home pads for the status bar:
+   the Gameplay, Levels, Settings, Onboarding and Splash headers draw under the status bar, and the Gameplay dock
+   and the level-complete sheet sit under the gesture bar. Fix it once in `ColorLinkScaffold`: pad its content with
+   `WindowInsets.safeDrawing.only(Top + Horizontal)`; screens without a bottom bar also pad the bottom with
+   `navigationBars`. Remove Home's own `statusBarsPadding()` so it is not doubled.
+4. **Overlays have no blur (U3, U4).** Pause, buy-hint and level-complete are drawn outside `ColorLinkScaffold`, so
+   `LocalHazeState` is null there and the glass is a flat tint. Move them inside the scaffold content (or give
+   `ColorLinkScaffold` an `overlay` slot rendered inside the haze provider).
+5. **Status chip has no mixer message (U3 point 3b).** On mixer levels show: input gem · "+" · input gem · arrow ·
+   output gem · "**Purple** mixed" when that mixer is filled, otherwise "Bring **red** and **blue** together". Empty
+   cells still take priority.
+6. **Pack names show the id.** Gameplay overline, level-complete overline and Home's Continue card print the pack
+   *id* ("MIXLAB", "Warmup", "Mixlab"). Use the pack's `title` ("Mix Lab", "Warm-up"): add `packTitle` to
+   `GameplayState` and use `LevelPack.title` in `HomeViewModel`.
+7. **Score bar shrinks in height (U3).** `fillMaxSize(liveScore / 100f)` scales height too. Use
+   `fillMaxHeight().fillMaxWidth(liveScore / 100f)` with a rounded clip.
+8. **Mixer drawn too small (U2 point 5).** `GameBoard` passes `0.80·C` to `MixerNode`, which then uses 40 % of that,
+   so the ring is 0.64·C and the pips shrink too. Pass the full cell size and draw: ring Ø 0.80·C, pips Ø 0.28·C
+   centred at 18 % / 82 % of the cell. Remove the extra 1.15 scale on fill (R12's 0.6→1 fill animation stays).
+9. **Home does not scroll (U5).** On short screens the cards run under the nav. Make the content column
+   `verticalScroll` with 104 px bottom clearance.
+10. **Level-complete motion (U4).** Add the slide-up (40 px) + fade (300 ms) entrance and the stars popping in one
+    after another (scale 0.6→1, 120 ms apart). Inset the sheet 12 px from the bottom too (above the gesture bar).
+11. **Mix Lab card** on Home should open Levels **on the Mix Lab tab** (pass the pack id), not the default tab.
+12. **Logic in UI/VM (rule 3).** `HomeViewModel` now reads `LevelRepository`/`ProgressRepository` directly to count
+    solved levels, and `LevelSelectionScreen` computes stars, the next level and unlock text in the composable.
+    Move both into use cases / the ViewModel state (`LevelSelectionState`: `starsEarned`, `nextLevelId`,
+    `completedPackIds`, `nextPackTitle`, `nextPackUnlocked`) and show the ✓ on **every** completed pack tab, not only
+    the selected one.
 
 ### R12 — R11 leftovers: mixer tests and fill feedback (review 8, 2026-12-04) · Severity: LOW · Status: DONE (41a34fa)
 
@@ -1095,7 +1139,7 @@ tinted glass, not grey).
 
 ---
 
-### U2 — The board: wells, gem dots, glowing lines, glass mixer · Type: UI · Status: DONE (adc4404)
+### U2 — The board: wells, gem dots, glowing lines, glass mixer · Type: UI · Status: DONE (adc4404) — fixes in R13 (points 1, 8)
 
 All in `GameBoard.kt` (`DrawScope` code), `DotNode.kt`, `MixerNode.kt`. Sizes are fractions of the cell `C`.
 1. **Tray.** The board sits in a `GlassSurface(strong = true)` radius 30, padding 12. Remove the old 16 dp
@@ -1122,7 +1166,7 @@ colour-blind setting still shows glyphs.
 
 ---
 
-### U3 — Gameplay screen: header, stats strip, status chip, tool dock · Type: UI · Status: DONE (396cbf6)
+### U3 — Gameplay screen: header, stats strip, status chip, tool dock · Type: UI · Status: DONE (396cbf6) — fixes in R13 (points 2, 3, 4, 5, 6, 7)
 
 Layout (top → bottom, horizontal padding 20, gaps 14): header · stats strip · *(flexible area: board tray
 centred, then status chip, 14 apart)* · tool dock · 24 bottom padding.
@@ -1157,7 +1201,7 @@ centred, then status chip, 14 apart)* · tool dock · 24 bottom padding.
 
 ---
 
-### U4 — Level complete sheet · Type: UI · Status: DONE (4b7cb39)
+### U4 — Level complete sheet · Type: UI · Status: DONE (4b7cb39) — fixes in R13 (points 3, 4, 10)
 
 Replace `LevelCompleteOverlay` with a bottom sheet over the board (board stays visible above it at α 0.55):
 `GlassSurface(strong)` radius 32, inset 12 from the screen edges, extra fill `linearGradient` 170°
@@ -1175,7 +1219,7 @@ and fading in (300 ms, `FastOutSlowInEasing`); stars pop in one after another (s
 
 ---
 
-### U5 — Home · Type: UI · Status: DONE (8b7b2e1)
+### U5 — Home · Type: UI · Status: DONE (8b7b2e1) — fixes in R13 (points 3, 6, 9, 11, 12)
 
 Layout: horizontal padding 20, top 16, gaps 12, content scrolls if taller than the screen, and keeps 104 px clear
 at the bottom for the floating nav (U6).
@@ -1209,7 +1253,7 @@ at the bottom for the floating nav (U6).
 
 ---
 
-### U6 — Levels screen and floating navigation · Type: UI · Status: DONE (23b30ae)
+### U6 — Levels screen and floating navigation · Type: UI · Status: DONE (23b30ae) — fixes in R13 (points 3, 12)
 
 1. **Floating nav** (`MainNavigation` / `ColorLinkBottomNavBar`): `GlassSurface(strong)` radius 24, height 64,
    20 from the left, right and bottom edges (plus the system navigation inset), three equal items (Home, Levels,
@@ -1234,7 +1278,7 @@ at the bottom for the floating nav (U6).
 
 ---
 
-### U7 — Remaining screens follow the system · Type: UI · Status: DONE (048216a)
+### U7 — Remaining screens follow the system · Type: UI · Status: DONE (048216a) — fixes in R13 (points 3)
 
 Splash, Onboarding, Settings and every dialog: use `ColorLinkScaffold` (aurora), `GlassSurface` for cards,
 the new type scale, `PrimaryGlowButton` / `GlassButton` / `GlassIconButton`, glass pills. Settings rows: one

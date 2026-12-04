@@ -149,6 +149,8 @@ class GameplayViewModel(
             updateState { copy(isLoading = true, isCompleted = false, errorMessage = null) }
             try {
                 val level = levelRepository.getLevel(levelId)
+                val packInfo = levelRepository.getPacks().find { it.id == level.packId }
+                val titleStr = packInfo?.title ?: level.packId.replaceFirstChar { it.uppercase() }
                 val progress = progressRepository.getLevelProgress(levelId)
                 val nextId = getNextLevelUseCase(level)
                 val parSecs = calculateParTimeUseCase(level)
@@ -162,6 +164,7 @@ class GameplayViewModel(
                     copy(
                         isLoading = false,
                         level = level,
+                        packTitle = titleStr,
                         nextLevelId = nextId,
                         paths = emptyList(),
                         activePath = null,

@@ -435,7 +435,6 @@ fun HomeScreen(
 private fun HomeHeader(coins: Int, hints: Int) {
     Row(
         modifier = Modifier
-            .statusBarsPadding()
             .fillMaxWidth()
             .height(44.mdp()),
         horizontalArrangement = Arrangement.SpaceBetween,

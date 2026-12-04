@@ -89,15 +89,7 @@ fun GameBoard(
     }
 
     GlassSurface(
-        modifier = modifier
-            .aspectRatio(1f)
-            .rememberBoardPointerInput(
-                rows = level.rows,
-                columns = level.columns,
-                onStartDrag = onStartDrag,
-                onDragTo = onDragTo,
-                onEndDrag = onEndDrag
-            ),
+        modifier = modifier.aspectRatio(1f),
         shape = RoundedCornerShape(30.mdp()),
         strong = true
     ) {
@@ -105,6 +97,13 @@ fun GameBoard(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(12.mdp())
+                .rememberBoardPointerInput(
+                    rows = level.rows,
+                    columns = level.columns,
+                    onStartDrag = onStartDrag,
+                    onDragTo = onDragTo,
+                    onEndDrag = onEndDrag
+                )
         ) {
             val boardSizePx = constraints.maxWidth.toFloat()
             val cellSize = boardSizePx / level.columns
@@ -306,17 +305,17 @@ private fun Modifier.rememberBoardPointerInput(
 
     detectDragGestures(
         onDragStart = { offset ->
-            offset.toBoardPositionOrNull(boardSizePx, rows, columns)?.let(onStartDrag)
+            offset.toBoardPosition(boardSizePx, rows, columns)?.let(onStartDrag)
         },
         onDrag = { change, _ ->
-            change.position.toBoardPositionOrNull(boardSizePx, rows, columns)?.let(onDragTo)
+            change.position.toBoardPosition(boardSizePx, rows, columns)?.let(onDragTo)
         },
         onDragEnd = onEndDrag,
         onDragCancel = onEndDrag
     )
 }
 
-private fun Offset.toBoardPositionOrNull(
+fun Offset.toBoardPosition(
     boardSizePx: Float,
     rows: Int,
     columns: Int
