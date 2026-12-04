@@ -32,8 +32,14 @@ kotlin {
             api(libs.koin.compose)
             api(libs.koin.compose.viewmodel)
             api(libs.kotlinx.coroutines.core)
+            api(libs.haze)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.example.colorlink.core.resources"
+    publicResClass = true
 }
 
 android {

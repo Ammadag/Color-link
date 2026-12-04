@@ -11,6 +11,7 @@ kotlinx-serialization = "1.8.1"
 kotlinx-datetime = "0.6.2"
 datastore = "1.1.7"
 okio = "3.10.2"
+haze = "1.6.10"
 androidx-core-ktx = "1.15.0"
 androidx-core-splashscreen = "1.0.1"
 androidx-activity-compose = "1.10.1"
@@ -42,6 +43,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 
 # --- Testing ---
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

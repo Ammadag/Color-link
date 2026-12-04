@@ -34,3 +34,27 @@ fun Int.sdp(): Dp = (this * LocalUiScale.current).dp
 @Composable
 @ReadOnlyComposable
 fun Int.ssp(): TextUnit = (this * LocalUiScale.current).sp
+
+@Composable
+@ReadOnlyComposable
+fun Int.mdp(): Dp = (this * LocalUiScale.current * 300f / 390f).dp
+
+@Composable
+@ReadOnlyComposable
+fun Float.mdp(): Dp = (this * LocalUiScale.current * 300f / 390f).dp
+
+@Composable
+@ReadOnlyComposable
+fun Double.mdp(): Dp = (this.toFloat() * LocalUiScale.current * 300f / 390f).dp
+
+@Composable
+@ReadOnlyComposable
+fun Int.msp(): TextUnit = (this * LocalUiScale.current * 300f / 390f).sp
+
+@Composable
+@ReadOnlyComposable
+fun Float.msp(): TextUnit = (this * LocalUiScale.current * 300f / 390f).sp
+
+@Composable
+@ReadOnlyComposable
+fun Double.msp(): TextUnit = (this.toFloat() * LocalUiScale.current * 300f / 390f).sp

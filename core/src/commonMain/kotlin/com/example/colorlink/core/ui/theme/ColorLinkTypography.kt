@@ -6,78 +6,110 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
+import com.example.colorlink.core.resources.Res
+import com.example.colorlink.core.resources.inter_bold
+import com.example.colorlink.core.resources.inter_medium
+import com.example.colorlink.core.resources.inter_regular
+import com.example.colorlink.core.resources.inter_semibold
+import com.example.colorlink.core.resources.space_grotesk_bold
+import com.example.colorlink.core.resources.space_grotesk_medium
+import com.example.colorlink.core.resources.space_grotesk_semibold
+import org.jetbrains.compose.resources.Font
 
-// Note: Quicksand font files are not yet present in the project.
-// Reverting to FontFamily.Default to fix build errors. 
-// Add .ttf files to core/src/main/res/font/ and update this once available.
-val Quicksand = FontFamily.Default
+@Composable
+fun spaceGroteskFontFamily(): FontFamily {
+    return FontFamily(
+        Font(Res.font.space_grotesk_medium, FontWeight.Medium),
+        Font(Res.font.space_grotesk_semibold, FontWeight.SemiBold),
+        Font(Res.font.space_grotesk_bold, FontWeight.Bold)
+    )
+}
+
+@Composable
+fun interFontFamily(): FontFamily {
+    return FontFamily(
+        Font(Res.font.inter_regular, FontWeight.Normal),
+        Font(Res.font.inter_medium, FontWeight.Medium),
+        Font(Res.font.inter_semibold, FontWeight.SemiBold),
+        Font(Res.font.inter_bold, FontWeight.Bold)
+    )
+}
 
 @Immutable
 data class ColorLinkTypography(
     val displayLg: TextStyle,
     val headlineLg: TextStyle,
     val headlineMd: TextStyle,
+    val titleMd: TextStyle,
     val bodyLg: TextStyle,
     val bodyMd: TextStyle,
     val labelLg: TextStyle,
-    val labelSm: TextStyle
+    val labelSm: TextStyle,
+    val number: TextStyle
 )
 
 @Composable
 fun colorLinkTypography(): ColorLinkTypography {
+    val sgFont = spaceGroteskFontFamily()
+    val interFont = interFontFamily()
+
     return ColorLinkTypography(
         displayLg = TextStyle(
-            fontFamily = Quicksand,
+            fontFamily = sgFont,
             fontWeight = FontWeight.Bold,
-            fontSize = 33.ssp(),
-            lineHeight = 40.ssp(),
-            letterSpacing = (-0.02).ssp()
+            fontSize = 36.msp(),
+            lineHeight = 40.msp(),
+            letterSpacing = (-0.5).msp()
         ),
         headlineLg = TextStyle(
-            fontFamily = Quicksand,
+            fontFamily = sgFont,
             fontWeight = FontWeight.Bold,
-            fontSize = 27.ssp(),
-            lineHeight = 33.ssp()
+            fontSize = 26.msp(),
+            lineHeight = 30.msp()
         ),
         headlineMd = TextStyle(
-            fontFamily = Quicksand,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 20.ssp(),
-            lineHeight = 27.ssp()
+            fontFamily = sgFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = 21.msp(),
+            lineHeight = 26.msp()
+        ),
+        titleMd = TextStyle(
+            fontFamily = sgFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.msp(),
+            lineHeight = 22.msp()
         ),
         bodyLg = TextStyle(
-            fontFamily = Quicksand,
+            fontFamily = interFont,
             fontWeight = FontWeight.Medium,
-            fontSize = 15.ssp(),
-            lineHeight = 22.ssp()
+            fontSize = 15.msp(),
+            lineHeight = 22.msp()
         ),
         bodyMd = TextStyle(
-            fontFamily = Quicksand,
+            fontFamily = interFont,
             fontWeight = FontWeight.Normal,
-            fontSize = 13.ssp(),
-            lineHeight = 20.ssp()
+            fontSize = 13.5.msp(),
+            lineHeight = 19.msp()
         ),
         labelLg = TextStyle(
-            fontFamily = Quicksand,
+            fontFamily = interFont,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.ssp(),
-            lineHeight = 17.ssp(),
-            letterSpacing = 0.05.ssp()
+            fontSize = 13.msp(),
+            lineHeight = 17.msp()
         ),
         labelSm = TextStyle(
-            fontFamily = Quicksand,
-            fontWeight = FontWeight.Medium,
-            fontSize = 10.ssp(),
-            lineHeight = 13.ssp()
+            fontFamily = interFont,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.msp(),
+            lineHeight = 14.msp(),
+            letterSpacing = 1.4.msp()
+        ),
+        number = TextStyle(
+            fontFamily = sgFont,
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum"
         )
     )
-}
-
-@Composable
-fun Double.ssp(): TextUnit {
-    return (this.toFloat() * 1.ssp().value).sp
 }
 
 val LocalColorLinkTypography = staticCompositionLocalOf<ColorLinkTypography?> { null }

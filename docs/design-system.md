@@ -1,69 +1,32 @@
-# Color Link Design System
+# Color Link Design System — Neon Glass, Matured
 
 ## Design direction
 
-Color Link should feel like a premium, polished puzzle game rather than a basic utility app.
+Color Link uses the **Neon Glass, Matured** design language:
 
-The visual language is:
-
-- Dark-first
-- Soft glass panels
-- Neon glowing dots and paths
-- Rounded, friendly geometry
-- Smooth micro-interactions
-- Minimal but expressive motion
-- Clear gameplay focus
-
-The UI should preserve the premium feel of the refined gameplay, level selection, and settings screens. Avoid flat, plain, inconsistent, or overly bright visual treatment.
-
-## Theme mode
-
-Default theme: **dark**.
-
-Light mode may be added later, but all current UI must be optimized for dark backgrounds.
+- Deep space background (`Ground` `#060A18`) with a multi-layered ambient aurora (Violet, Cyan, Pink)
+- Real backdrop blur glass surfaces (`GlassSurface` powered by Haze)
+- Vivid glowing neon paths and gem dots
+- Typography powered by **Space Grotesk** (headings and numbers) and **Inter** (body and labels)
 
 ## Color tokens
 
-Use semantic tokens, not random hard-coded values.
-
-| Token | Hex | Usage |
+| Token | Hex / Value | Usage |
 |---|---:|---|
-| `background` | `#0B1326` | App background |
-| `surface` | `#0B1326` | Main surface |
-| `surfaceContainerLowest` | `#060E20` | Deep background |
-| `surfaceContainerLow` | `#131B2E` | Board/cards base |
-| `surfaceContainer` | `#171F33` | Cards, panels |
-| `surfaceContainerHigh` | `#222A3D` | Elevated cards |
-| `surfaceContainerHighest` | `#2D3449` | High emphasis surface |
-| `surfaceBright` | `#31394D` | Bright surface accent |
-| `surfaceVariant` | `#2D3449` | Secondary surfaces |
-| `onBackground` | `#DAE2FD` | Text on background |
-| `onSurface` | `#DAE2FD` | Primary text |
-| `onSurfaceVariant` | `#C2C6D6` | Secondary text |
-| `outline` | `#8C909F` | Borders, dividers |
-| `outlineVariant` | `#424754` | Subtle borders |
-| `primary` | `#ADC6FF` | Main blue accent |
-| `primaryContainer` | `#4D8EFF` | Primary button/container |
-| `onPrimary` | `#002E6A` | Text on primary |
-| `onPrimaryContainer` | `#00285D` | Text/icon on primary container |
-| `primaryFixed` | `#D8E2FF` | Fixed primary highlight |
-| `primaryFixedDim` | `#ADC6FF` | Dim primary highlight |
-| `secondary` | `#DDB7FF` | Purple accent |
-| `secondaryContainer` | `#6F00BE` | Secondary container |
-| `onSecondary` | `#490080` | Text on secondary |
-| `onSecondaryContainer` | `#D6A9FF` | Text on secondary container |
-| `tertiary` | `#4CD7F6` | Cyan accent |
-| `tertiaryContainer` | `#009EB9` | Tertiary container |
-| `onTertiary` | `#003640` | Text on tertiary |
-| `onTertiaryContainer` | `#002F38` | Text on tertiary container |
-| `error` | `#FFB4AB` | Error/invalid move |
-| `errorContainer` | `#93000A` | Error container |
-| `onError` | `#690005` | Text on error |
-| `onErrorContainer` | `#FFDAD6` | Text on error container |
+| `Ground` | `#060A18` | Deep screen background under aurora |
+| `TextStrong` | `#FFFFFF` | Primary high-emphasis text |
+| `Text` | `#E8ECFA` | Regular body copy |
+| `TextMuted` | `#A3ACC9` | Secondary text, captions, subtitles |
+| `TextFaint` | `#8E97B5` | Inactive labels, disabled hints |
+| `AccentTop` | `#8FB2FF` | Primary button top gradient stop |
+| `AccentBottom` | `#4D7CFF` | Primary button bottom gradient stop |
+| `AccentGlow` | `rgba(77, 124, 255, 0.45)` | Primary button glow shadow |
+| `Lavender` | `#CDB8FF` | Pack name overlines, NEW badges |
+| `Positive` | `#8FEA9A` | High scores, Link IQ gains, completed ticks |
+| `Gold` | `#FEDC34` | Coins, stars |
+| `WellColor` | `rgba(3, 6, 20, 0.55)` | Grid cell wells |
 
 ## Gameplay color tokens
-
-Dot/path colors must be vivid and glow softly.
 
 | Gameplay color | Hex | Glow |
 |---|---:|---|
@@ -78,291 +41,46 @@ Dot/path colors must be vivid and glow softly.
 | White | `#F2F3F7` | `rgba(242, 243, 247, 0.55)` |
 | Brown | `#9B765B` | `rgba(155, 118, 91, 0.55)` |
 
-Palette chosen with `docs/prototypes/palette_check.py` (minimum OKLab distance under normal, protan, deutan and tritan simulation; contrast ≥ 4.5:1 on `#0B1326`). Re-run the script before changing any game color. Do not use dull material defaults for dots.
-
-## Gradients
-
-Use gradients sparingly.
-
-### App background
-
-```text
-Base: #0B1326
-Radial glow: rgba(77, 142, 255, 0.10), top center, fade to transparent
-```
-
-### Primary button
-
-```text
-Top: primaryContainer #4D8EFF
-Bottom: primaryFixedDim #ADC6FF
-Shadow: rgba(77, 142, 255, 0.35)
-```
-
-### Board container
-
-```text
-Base: surfaceContainerLow #131B2E
-Overlay: rgba(255, 255, 255, 0.05)
-Border: rgba(255, 255, 255, 0.10)
-Inset glow: rgba(255, 255, 255, 0.04)
-```
-
 ## Typography
 
-Use **Quicksand** for the whole app.
+- **Space Grotesk** (500, 600, 700): Headings, display titles, card titles, and tabular numbers (`tnum`).
+- **Inter** (400, 500, 600, 700): Body copy, buttons, badges, and uppercase labels.
 
-Place font files in:
+| Style | Font | Size | Line height | Weight | Usage |
+|---|---|---:|---:|---:|---|
+| `displayLg` | Space Grotesk | 36sp | 40sp | 700 | Big title, splash |
+| `headlineLg` | Space Grotesk | 26sp | 30sp | 700 | Section title |
+| `headlineMd` | Space Grotesk | 21sp | 26sp | 700 | Card title |
+| `titleMd` | Space Grotesk | 17sp | 22sp | 700 | Medium title |
+| `bodyLg` | Inter | 15sp | 22sp | 500 | Body text |
+| `bodyMd` | Inter | 13.5sp | 19sp | 400 | Secondary body |
+| `labelLg` | Inter | 13sp | 17sp | 600 | Buttons |
+| `labelSm` | Inter | 11sp | 14sp | 600 | Uppercase label (+1.4 tracking) |
+| `number` | Space Grotesk | - | - | 700 | Tabular numbers (`tnum`) |
 
-```text
-core/designsystem/src/main/res/font/
-```
+## Core Glass Components
 
-Recommended font files:
+### `AuroraBackground`
 
-```text
-quicksand_regular.ttf
-quicksand_medium.ttf
-quicksand_semibold.ttf
-quicksand_bold.ttf
-```
+Living space background featuring 3 blurred radial gradient orbs (Violet, Cyan, Pink) and a fading dot matrix grid at the top. Provides `LocalHazeState` and applies `hazeSource`.
 
-| Token | Size | Line height | Weight | Usage |
-|---|---:|---:|---:|---|
-| `displayLg` | 40sp | 48sp | 700 | Big play text, splash title |
-| `headlineLg` | 32sp | 40sp | 700 | Large section title |
-| `headlineMd` | 24sp | 32sp | 600 | Screen title, cards |
-| `bodyLg` | 18sp | 26sp | 500 | Prominent body copy |
-| `bodyMd` | 16sp | 24sp | 400 | Default text |
-| `labelLg` | 14sp | 20sp | 600 | Buttons, chips |
-| `labelSm` | 12sp | 16sp | 500 | Metadata, captions |
+### `GlassSurface`
 
-Letter spacing:
-
-- `labelLg`: `0.05em`
-- `displayLg`: `-0.02em`
-
-## Spacing tokens
-
-Base unit: **4dp**.
-
-| Token | Value | Usage |
-|---|---:|---|
-| `unit` | 4dp | Fine spacing |
-| `stackSm` | 8dp | Tight component spacing |
-| `stackMd` | 16dp | Default vertical spacing |
-| `gutter` | 16dp | Screen horizontal edge spacing |
-| `containerPadding` | 24dp | Main content padding |
-| `stackLg` | 32dp | Section spacing |
-
-Screen rules:
-
-- Use `containerPadding` for main content.
-- Use `gutter` for app bars and compact components.
-- Do not use arbitrary spacing values unless a component requires optical correction.
-
-## Shape tokens
-
-| Token | Value | Usage |
-|---|---:|---|
-| `default` | 16dp | Small cards/buttons |
-| `large` | 32dp | Board, premium cards |
-| `extraLarge` | 48dp | Hero containers |
-| `full` | 9999dp | Pills, circles |
-
-Gameplay board should use 24dp to 32dp radius depending on screen size.
-
-## Elevation and glass treatment
-
-### Glass panel
-
-Use for cards, settings rows, secondary actions, counters, and nav surfaces.
-
-```kotlin
-Modifier
-    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
-```
-
-Recommended shadow:
-
-```text
-0dp 8dp 32dp rgba(0, 0, 0, 0.40)
-```
-
-### Premium glass board
-
-Use stronger depth for the gameplay board.
-
-```text
-Outer shadow: rgba(0, 0, 0, 0.60)
-Inner glow: rgba(255, 255, 255, 0.06)
-Border: rgba(255, 255, 255, 0.10)
-```
-
-## Core components
-
-### `ColorLinkScaffold`
-
-Use for regular screens.
-
-Responsibilities:
-
-- Applies background gradient.
-- Handles safe area padding.
-- Controls optional top app bar.
-- Controls optional bottom navigation.
-
-Gameplay screens may hide bottom navigation.
-
-### `ColorLinkTopAppBar`
-
-Use consistent top bars:
-
-- Height: 64dp
-- Background: `surface` at 80–90% opacity
-- Blur-like feel using translucent background
-- Bottom border: white 10% opacity
-- Left: back/menu action
-- Center: title/subtitle
-- Right: counters or action icon
-
-### `ColorLinkBottomNavBar`
-
-Use only on high-level screens:
-
-- Home
-- Levels
-- Daily puzzle
-- Settings
-
-Do not show it on gameplay unless the product decision changes.
-
-### `GlassCard`
-
-Use for level cards, settings rows, bento stats, and secondary action cards.
-
-Rules:
-
-- Rounded corners: 16dp or 32dp
-- Background alpha: 5–8% white
-- Border alpha: 8–12% white
-- Press scale: 0.95
+Universal frosted glass building block. Layers:
+1. Ambient/Spot shadow (`rgba(2, 5, 18, 0.75)`)
+2. Haze backdrop blur (24dp blur radius, 4% noise)
+3. Sheen gradient fill (160° angle, white α 0.11 → 0.05 → 0.03)
+4. Vertical gradient border (white α 0.28 → α 0.08)
+5. Interactive press scaling (0.98x)
 
 ### `PrimaryGlowButton`
 
-Use for the main `PLAY` action and high-priority CTAs.
+Primary action button (58px height, 20px radius). Uses `AccentGradient` with a 1px top inner highlight line and a blue glow shadow (`#4D7CFF` α 0.45).
 
-Rules:
+### `GlassButton` & `GlassIconButton`
 
-- Height: 64–80dp
-- Shape: full pill
-- Gradient fill
-- Blue glow shadow
-- Press scale: 0.95
-- Optional slow glow pulse
+Secondary action buttons built on `GlassSurface`. `GlassButton` is 50px height with 18px radius; `GlassIconButton` is 44×44px with 15px radius.
 
-### `ControlCircleButton`
+### `CurrencyPill`
 
-Use for gameplay controls:
-
-- Undo
-- Hint
-- Restart
-
-Rules:
-
-- Circular or near-circular shape
-- Hint button is visually primary
-- Undo and restart are secondary glass buttons
-- Icon above label
-- Hint count badge uses `secondaryContainer`
-
-### `GameBoard`
-
-Board requirements:
-
-- Square aspect ratio
-- Max width around 500dp on phones/tablets
-- Rounded premium glass container
-- Inner grid uses equal cells
-- Grid gap: 4dp to 8dp depending on board size
-- Cells have very subtle glass fill and border
-- Board should be visually centered but not hidden behind controls
-
-### `DotNode`
-
-Dot requirements:
-
-- Circular
-- Size: 55–65% of cell size
-- Glow shadow matching dot color
-- Active dot scale: 1.05–1.12
-- Completed dot may have stable glow
-
-### `PathSegment`
-
-Path requirements:
-
-- Rounded ends
-- Width: 25–32% of cell size
-- Glow matches color
-- Corners must feel continuous, not square or broken
-- Use Canvas for best results where possible
-
-## Animation system
-
-Keep animation smooth and premium, not cartoonish.
-
-| Animation | Duration | Easing | Usage |
-|---|---:|---|---|
-| Press scale | 100–150ms | FastOutSlowIn | Buttons/cards |
-| Screen enter | 250–350ms | FastOutSlowIn | Screen content fade/slide |
-| Dot pulse | 1800–2200ms | EaseInOut | Available endpoints |
-| Button glow pulse | 2600–3200ms | EaseInOut | Primary play/hint button |
-| Path draw | 80–140ms per segment | LinearOutSlowIn | Drag path feedback |
-| Invalid shake | 180–240ms | FastOutLinearIn | Invalid drag move |
-| Win celebration | 700–1200ms | FastOutSlowIn | Level completion |
-
-### Motion rules
-
-- Use motion to confirm intent, not distract.
-- Do not animate every grid cell continuously.
-- Dots may pulse subtly; completed paths should be calm.
-- Respect system reduced-animation settings where possible.
-
-## Haptics and sound
-
-Use haptics sparingly:
-
-- Light tick when a valid cell is added.
-- Stronger tick when a path is completed.
-- Error vibration on invalid move.
-- Celebration haptic when level is completed.
-
-Sound should be optional and controlled from settings.
-
-## Accessibility
-
-- Maintain contrast between text and dark backgrounds.
-- All tappable items should be at least 48dp.
-- Provide content descriptions for controls.
-- Do not rely on color alone for locked/completed level states; use icons too.
-- Support font scaling without clipping major screens.
-
-## Compose implementation tokens
-
-Create tokens inside `:core:designsystem`.
-
-Recommended files:
-
-```text
-ColorLinkColors.kt
-ColorLinkTypography.kt
-ColorLinkSpacing.kt
-ColorLinkShapes.kt
-ColorLinkTheme.kt
-ColorLinkMotion.kt
-```
-
-Do not duplicate token values inside feature modules.
+Glass pill for displaying coin and hint counts (34px height, full pill shape). Features a custom two-ring gold `CoinIcon` and cyan bulb hint icon.
