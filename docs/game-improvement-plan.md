@@ -1175,7 +1175,7 @@ and fading in (300 ms, `FastOutSlowInEasing`); stars pop in one after another (s
 
 ---
 
-### U5 — Home · Type: UI · Status: READY
+### U5 — Home · Type: UI · Status: DONE (8b7b2e1)
 
 Layout: horizontal padding 20, top 16, gaps 12, content scrolls if taller than the screen, and keeps 104 px clear
 at the bottom for the floating nav (U6).
