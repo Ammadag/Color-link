@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R12
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: U1 (UI redesign, §2b), then U2 … U7
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R12**. (F1–F18, F20 and R0–R11 are `DONE`.)
+   **U1, U2, U3, U4, U5, U6, U7** (§2b) — strictly in this order, one at a time. (F1–F18, F20 and R0–R12 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -21,7 +21,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
    `domain/src/commonMain/kotlin/com/example/colorlink/domain/usecase/Foo.kt`. Same pattern for `:data`,
    `:core`, `:app` (`.../colorlink/data/`, `.../colorlink/core/`, `.../colorlink/`). If a file is not where
    expected, search by class name; do not create duplicates.
-5. Edit files with the file-edit tools. Change only what the item says. No new libraries.
+5. Edit files with the file-edit tools. Change only what the item says. No new libraries (one exception: Haze, in U1).
 6. After **each** item run:
    ```bash
    ./gradlew :domain:allTests :data:allTests :app:testDebugUnitTest :app:assembleDebug
@@ -1012,6 +1012,242 @@ Confirm these are in place; do not re-implement:
 
 ---
 
+## 2b. UI redesign — "Neon Glass, matured" (D14, 2026-12-04)
+
+**Source of truth:** the four mockups in `docs/design/neon-glass/` (`Home-N.dc.html`, `Gameplay-N.dc.html`,
+`Levels-N.dc.html`, `Complete-N.dc.html`; open them in a text editor — every size, color and radius is in the
+inline `style=""` attributes). This section turns them into Compose. When this text and a mockup disagree, this
+text wins. Keep all behaviour, state, intents and tests as they are unless an item says otherwise — this is a
+visual redesign.
+
+**Units.** Mockups are drawn on a 390 px wide phone. Add to `ScalableUnits.kt`:
+`@Composable fun Int.mdp(): Dp = (this * LocalUiScale.current * 300f / 390f).dp` (and `Float.mdp()`, `Int.msp()`,
+`Float.msp()` the same way for `TextUnit`). **Every number in §2b is mockup px: write it as `n.mdp()` / `n.msp()`.**
+Do not mix with `sdp()` in redesigned code.
+
+**Shared values** (used by every item below; put them in `:core → ui/theme/NeonGlass.kt` as named constants):
+
+| Token | Value |
+|---|---|
+| `Ground` | `#060A18` (screen background under the aurora) |
+| `TextStrong` / `Text` / `TextMuted` / `TextFaint` | `#FFFFFF` / `#E8ECFA` / `#A3ACC9` / `#8E97B5` |
+| `AccentGradient` (primary buttons, progress) | vertical `#8FB2FF → #4D7CFF`; text on it `#061033`; glow shadow `#4D7CFF` 45 % |
+| `Lavender` (pack overlines, NEW badge) | `#CDB8FF` |
+| `Positive` (score, IQ gain, done ticks) | `#8FEA9A` |
+| `Gold` (coins, stars) | `#FEDC34` |
+| `HintGradient` | radial `#B9F4FF` (at 35 %, 28 %) → `#50DFFC` 45 % → `#1593B5`; icon `#052B36` |
+| `WellColor` (board cells) | `#030614` at 55 % |
+| `Label` text style | Inter SemiBold 11, letter-spacing 1.4, UPPERCASE, `TextMuted` |
+| `Number` text style | Space Grotesk Bold, `fontFeatureSettings = "tnum"` |
+
+---
+
+### U1 — Glass foundation: fonts, Haze, aurora background, GlassSurface · Type: UI · Status: READY
+
+1. **Fonts.** The TTFs are already in `core/src/commonMain/composeResources/font/` (Space Grotesk 500/600/700,
+   Inter 400/500/600/700; licenses in `docs/licenses/`). In `core/build.gradle.kts` add
+   `compose.resources { publicResClass = true; packageOfResClass = "com.example.colorlink.core.resources" }`.
+   In `ColorLinkTypography.kt` delete the `Quicksand = FontFamily.Default` stub; add `@Composable fun spaceGrotesk()`
+   and `fun inter()` built with `Font(Res.font.…, FontWeight.…)`. Remap the type scale (sizes in `msp`):
+   `displayLg` Space Grotesk Bold 36/40 (-0.5 tracking) · `headlineLg` SG Bold 26/30 · `headlineMd` SG Bold 21/26 ·
+   `titleMd` (new) SG Bold 17/22 · `bodyLg` Inter Medium 15/22 · `bodyMd` Inter Regular 13.5/19 ·
+   `labelLg` Inter SemiBold 13/17 · `labelSm` Inter SemiBold 11/14 (+1.4 tracking, used for `Label`) ·
+   `number` (new) SG Bold with `tnum`, size given per use.
+2. **Haze** (decided in D14: real backdrop blur needs it; this is the only new library allowed, an exception to §0 rule 5). Add
+   `haze = "1.6.10"` and `haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }` to
+   `libs.versions.toml`, `api(libs.haze)` in `:core` commonMain. 1.6.x is built for Compose Multiplatform 1.8 —
+   **do not** use 1.7.x or 2.x (they need CMP 1.9+/1.11). If 1.6.10 does not resolve or compile, try 1.6.9, then
+   1.6.0, and say which you used.
+3. **`AuroraBackground`** (`:core → ui/components/AuroraBackground.kt`): `Box(Modifier.fillMaxSize()
+   .background(Ground))` + one `Canvas` that draws, in mockup px relative to the screen:
+   violet `#6A4BFF` α 0.50, circle Ø 400 centred at (70, 50) · cyan `#14B8E6` α 0.30, Ø 360 centred at
+   (screenWidth − 20, 480) · pink `#F0407E` α 0.24, Ø 380 centred at (70, screenHeight − 50). Draw each as
+   `Brush.radialGradient(color → transparent)` with radius = Ø × 0.75 (no `Modifier.blur` — it does nothing below
+   Android 12). Then a dot grid: 1.2 px dots every 22 px, white α 0.07 at the top fading linearly to 0 at 65 % of
+   the height. It takes `hazeState: HazeState` and applies `Modifier.hazeSource(hazeState)` to itself.
+   Provide `val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }`.
+4. **`GlassSurface`** (`:core → ui/components/GlassSurface.kt`), the one building block for every card, pill, dock
+   and sheet: `GlassSurface(modifier, shape, strong: Boolean = false, onClick: (() -> Unit)? = null, content)`.
+   Layers, in order: shadow (`Modifier.shadow(20.mdp(), shape, ambientColor = spotColor = #020512 α 0.75)`),
+   `hazeEffect(LocalHazeState.current, style = HazeStyle(backgroundColor = Ground, tints = listOf(HazeTint(#0B1028 α 0.35)),
+   blurRadius = 24.mdp(), noiseFactor = 0.04f))` (skip if no `HazeState`), then a sheen fill
+   `Brush.linearGradient` at 160°: white α 0.11 (0.14 when `strong`) → α 0.05 at 45 % → α 0.03, then the edge:
+   `border(1.mdp(), Brush.verticalGradient(white α 0.28 → white α 0.08), shape)`. Clickable surfaces get a
+   pressed state (scale 0.98, 120 ms). Re-implement the existing `GlassCard` on top of `GlassSurface` (keep its
+   signature; default radius 24, padding 16) so untouched screens improve too.
+5. **Screen root.** `ColorLinkScaffold` becomes: `AuroraBackground` (hazeSource) behind, content on top, with
+   `CompositionLocalProvider(LocalHazeState provides hazeState)`. Remove any solid backgrounds that would hide the
+   aurora. Use `statusBarsPadding()` / `navigationBarsPadding()`; no fake status bar.
+6. **Buttons.** Restyle `PrimaryGlowButton`: height 58, radius 20, `AccentGradient` fill, inner top highlight
+   (1 px white α 0.55 line at the top), shadow 12/30 `#4D7CFF` α 0.45, label SG Bold 18 `#061033`, optional
+   trailing icon. Add `GlassButton` (GlassSurface radius 18, height 50, icon 18 + Inter SemiBold 15, gap 8).
+   Add `GlassIconButton` (44×44, radius 15) for back/pause.
+7. **Currency pills.** Replace `ColorLinkStatBadge` look with a glass pill: height 34, radius full, padding 9 left /
+   12 right, icon 17 (coin = two concentric circles in `Gold`, not the old icon; hint = bulb in `#50DFFC`),
+   value in `Number` 14. `contentDescription` "185 coins" / "3 hints".
+8. Update `docs/design-system.md`: replace the colour/typography/components sections with the tokens above and a
+   short description of `AuroraBackground`, `GlassSurface`, `PrimaryGlowButton`, `GlassButton`,
+   `GlassIconButton` and the pills.
+
+**Check:** app builds and all tests pass; every existing screen now shows the aurora behind frosted cards, and text
+is Space Grotesk / Inter. Run once on an Android 9–11 emulator or device too (blur fallback must still look like
+tinted glass, not grey).
+
+---
+
+### U2 — The board: wells, gem dots, glowing lines, glass mixer · Type: UI · Status: READY
+
+All in `GameBoard.kt` (`DrawScope` code), `DotNode.kt`, `MixerNode.kt`. Sizes are fractions of the cell `C`.
+1. **Tray.** The board sits in a `GlassSurface(strong = true)` radius 30, padding 12. Remove the old 16 dp
+   padding inside `GameBoard` and the 1 px grid lines.
+2. **Wells.** Every cell: rounded rect inset 2 px, radius `0.2·C`, colour `WellColor`; inner shadow = a 1 px line of
+   black α 0.65 along the top inside edge and a 1 px line of white α 0.05 along the bottom. A cell covered by a
+   **completed** path also gets that path's colour at α 0.12 in the same rounded rect (not under a mixer).
+3. **Lines.** Stroke width `0.30·C`, round caps/joins. Glow: same path, width `0.30·C + 8 px`, colour α 0.35,
+   drawn first. Active path identical; its head (last cell) gets a ring Ø `0.68·C`, 2 px white α 0.95 stroke plus
+   a glow circle of the colour. Hint path: dashed (10/10 px) at α 0.35, no glow.
+4. **Dots (gems).** Ø `0.62·C`. Fill `Brush.radialGradient` centred at (34 %, 30 %) of the dot, radius = Ø:
+   stops 0 → white α 0.9, 0.34 → colour, 0.62 → colour, 1.0 → colour darkened 38 % (lerp to black 0.38). Behind it
+   a glow circle Ø `0.62·C × 1.45` of the colour α 0.45 fading to 0 (radial). Active colour's dots scale to 1.08.
+   Colour-blind glyph unchanged (Ø 0.44 of the dot, `#060A18` α 0.82).
+5. **Mixer.** Gem in the **output** colour, Ø `0.80·C`, 2 px white α 0.9 ring, glow `0.80·C × 1.5` of the output
+   colour. Two input pips Ø `0.28·C`, gem-filled in each input colour with a 2 px `#0A0F24` ring, at the top-left
+   and bottom-right (pip centres at 18 % and 82 % of the cell). **Not filled:** the output gem is drawn at α 0.25
+   with the ring at α 0.5 and no glow. **Filled:** keep R12's animation (fill scale 0.6→1, 250 ms, one haptic).
+6. **Empty-cells hint** (F10): wells of empty cells pulse between `WellColor` and `#50DFFC` α 0.18 (900 ms,
+   2 cycles) instead of the old stroked rectangle.
+
+**Check:** play Warm-up 1, Mix Lab 1 and a 9×9 Expert level; lines stay centred in wells at every size; the
+colour-blind setting still shows glyphs.
+
+---
+
+### U3 — Gameplay screen: header, stats strip, status chip, tool dock · Type: UI · Status: READY
+
+Layout (top → bottom, horizontal padding 20, gaps 14): header · stats strip · *(flexible area: board tray
+centred, then status chip, 14 apart)* · tool dock · 24 bottom padding.
+1. **Header** (height 48): `GlassIconButton` back · centre column: overline (pack name UPPERCASE, Inter Bold 11,
+   letter-spacing 2, `Lavender`; for the daily: "DAILY · FRIDAY") and title "Level 7" (SG Bold 21, `TextStrong`) ·
+   `GlassIconButton` pause. Remove the old top app bar and "Moves:" subtitle.
+2. **Stats strip — fixes the misplaced text in the old boxes.** One `GlassSurface` radius 22, padding 12 vertical /
+   4 horizontal, a `Row` of **three equal-weight columns** separated by 1 px vertical hairlines (white α 0.16,
+   fading to transparent at both ends). Each column is centred and has exactly three lines, so values line up:
+   `Label` → value (`Number` 26, line height 30) → one sub-line (Inter 12/16, `TextMuted`, `maxLines = 1`,
+   `softWrap = false`). Columns: **MOVES** `moveCount` / "of {pairs} links"; **TIME** `m:ss` / "par m:ss";
+   **SCORE** `liveScore` in `Positive` (≥ 70) or `#FFB463` (< 70) / a 64×4 bar filled to `liveScore %` in the same
+   colour with a soft glow. Never put two values on one line.
+3. **Status chip** (glass pill, height 36, radius full, padding 14, Inter Medium 13). Shows one message, in this
+   priority: (a) empty cells left → "Cover every box to finish" (`#FFB463` text); (b) mixer level → for the first
+   mixer: input gem 11 · "+" · input gem 11 · arrow · output gem 13 · "**Purple** mixed" when filled, otherwise
+   "Bring **red** and **blue** together" (bold words in their colours, lighter shades for contrast); (c) otherwise
+   "{completed} of {pairs} links". Replaces the old "Almost there" card.
+4. **Mix Lab coach mark** stays (R11) but as a `GlassSurface` radius 20 above the board with the close ✕, Inter
+   Medium 14, `Text` colour; mixer colour words bold in their colours.
+5. **Tool dock.** `GlassSurface(strong)` radius 26, height 76, three equal columns: Undo · **Hint** · Restart.
+   Side buttons: icon 23 + label Inter SemiBold 12, gap 5, `Text` colour, ripple-free pressed scale.
+   Hint: a 46 px circle filled with `HintGradient`, glow `#50DFFC` α 0.55 (22 px), bulb icon 22 `#052B36`, label
+   "Hint" below; count badge **inside the button bounds** at the circle's top-right (min 20×20, radius 10,
+   `#0A0F24` fill, 1.5 px `#50DFFC` border, Inter Bold 11 `#CFF7FF`); with 0 hints the badge shows a small "+"
+   and tapping opens the existing buy dialog. `contentDescription` "Hint, 3 left".
+6. **Pause** and the **buy-hint dialog**: `GlassSurface(strong)` radius 28 centred, over a scrim `#060A18` α 0.6;
+   buttons use `PrimaryGlowButton` / `GlassButton`.
+
+**Check:** on a 360 dp-wide emulator and a 430 dp-wide one, the three stat columns never wrap or overlap with
+"0:34 / par 0:57", "999 / of 10 links" and score 100.
+
+---
+
+### U4 — Level complete sheet · Type: UI · Status: READY
+
+Replace `LevelCompleteOverlay` with a bottom sheet over the board (board stays visible above it at α 0.55):
+`GlassSurface(strong)` radius 32, inset 12 from the screen edges, extra fill `linearGradient` 170°
+`#28305A` α 0.72 → `#0E1228` α 0.86, padding 26 top / 20 sides / 20 bottom, gaps 20. Enters by sliding up 40 px
+and fading in (300 ms, `FastOutSlowInEasing`); stars pop in one after another (scale 0.6→1, 120 ms apart).
+1. Overline "{PACK} · LEVEL {n}" (Lavender, Inter Bold 11, tracking 2) and title "Solved!" (`displayLg`).
+2. Three star badges in equal columns: **Solved** ("board full"), **Perfect** ("{moves} moves"), **Fast**
+   ("m:ss · par m:ss"). Earned: star 44 in `Gold` with a gold glow; not earned: star in white α 0.12, sub-line in
+   `TextFaint`. Name Inter Bold 13 `TextStrong`, sub-line Inter 11.5 `TextMuted`, centred.
+3. Stats strip (same component as U3's): **SCORE** final score / "best" when it is the best · **LINK IQ** new
+   value / delta ("+3" in `Positive`, "−2" in `#FF8A80`) · **COINS** "+{coinsAwarded + packBonusAwarded}" in
+   `Gold` / "total {coins}".
+4. `PrimaryGlowButton` "Next level →". Daily: no Next; show "Come back tomorrow!" as a glass pill with the moon
+   icon. Last level of a pack: "Pack complete!" pill. Below, a row of two `GlassButton`s: Replay · Levels.
+
+---
+
+### U5 — Home · Type: UI · Status: READY
+
+Layout: horizontal padding 20, top 16, gaps 12, content scrolls if taller than the screen, and keeps 104 px clear
+at the bottom for the floating nav (U6).
+1. **Header** (44): logo = red gem 12 · 8×3 line · purple gem 15 · line · blue gem 12, then "Color Link" SG Bold
+   21; right: coin and hint pills (U1.7).
+2. **Continue card** (`GlassSurface(strong)`, radius 28, padding 18, whole card clickable): left column —
+   `Label` "{PACK} · {rows}×{cols}", title "Level {n}" (SG Bold 30), "{solved} of {total} solved" (Inter 13
+   `TextMuted`), progress bar (5 high, `AccentGradient`, glow), and at the bottom a pill button "▶ Continue"
+   (height 44, radius 16, `AccentGradient`). Right: a 108×108 mini board preview inside a glass frame (radius 18,
+   padding 7): the continue level's grid of wells with its dots as gems, no lines. All levels done: title "All
+   solved", button "Replay a pack" → Levels.
+3. **Two cards in a row** (equal width, gap 12, radius 24, padding 14): **Daily puzzle** — 36×36 icon tile
+   (radius 12, cyan α 0.14, moon icon `#7FE9FF`), top-right "+30" in `Gold` (or "✓" in `Positive` when solved),
+   "Daily puzzle" (`titleMd`), "Friday · 8×8" / "Saturday · 8×8 · Mix" (Inter 12.5 `TextMuted`). **Streak** —
+   orange icon tile (flame `#FFB463`), the count top-right (`Number` 26), "Day streak", then 7 segments
+   (height 6, gap 4) where the first `min(streak, 7)` are `#FC982C` with glow and the rest white α 0.14. If today's
+   daily is not solved, the sub-line is "Solve today's puzzle to keep it" instead of the segments.
+4. **Link IQ card** (radius 24, padding 14/16): `Label` "LINK IQ" + tier name right-aligned (`#BFD0FF`); row:
+   value (`Number` 34) + a linear meter 70→160 (6 high, fill `#6A4BFF → #8FB2FF`, 12 px white knob with glow at the
+   value) with "70" and "160" under its ends (Inter 11 `TextFaint`). Tapping opens the existing IQ info sheet.
+5. **Mix Lab card** — only while `showMixLabBadge`: red gem + blue gem joined into a purple gem (56×40), "Mix Lab"
+   (`titleMd`) + "NEW" tag (`Lavender` fill, `#1A0B33` text, Inter ExtraBold 10, radius 6), "Blend two colors into
+   a third", chevron → Levels on the Mix Lab tab.
+6. **Daily gift row** — only while `canClaimDailyHint`: no card; gift icon `#FF8FCF`, "Daily gift: **1 free
+   hint**", small "Claim" button (height 34, radius 12, `#F952B5` α 0.16 fill, 1 px `#F952B5` α 0.5 border,
+   text `#FFD3EC`).
+7. Remove the old PLAY / Levels / Settings tiles and the "Pack: …" line — the nav and the Continue card replace
+   them. Add to `HomeState` what the card needs: `continuePackTitle`, `continueRows`, `continueCols`,
+   `continuePackSolved`, `continuePackTotal`, `continueDots: List<Dot>` (computed in the ViewModel from existing
+   use cases — no new repository calls in composables).
+
+---
+
+### U6 — Levels screen and floating navigation · Type: UI · Status: READY
+
+1. **Floating nav** (`MainNavigation` / `ColorLinkBottomNavBar`): `GlassSurface(strong)` radius 24, height 64,
+   20 from the left, right and bottom edges (plus the system navigation inset), three equal items (Home, Levels,
+   Settings; icon 21 + Inter SemiBold 11.5, gap 3). Active item: inner pill (height 50, radius 18, margin 4) with
+   white α 0.16 → `#8CA5FF` α 0.16 fill, 1 px top highlight, `#6E8CFF` α 0.25 glow; text `#DCE5FF`; inactive
+   `#98A1BF`. Screens using it keep 104 px bottom clearance.
+2. **Header**: "Levels" (`headlineLg`) + the two pills.
+3. **Pack tabs**: horizontally scrollable row of glass chips (height 36, radius full, padding 14, Inter SemiBold
+   13.5, gap 8, bleeding to the screen edges). Selected: `AccentGradient` at α 0.32/0.18 over the glass, white
+   text, glow. Completed pack (all levels done): ✓ in `Positive` after the name. Locked: lock icon 13, text
+   `#7D86A6` (still selectable: shows the lock message). Mix Lab with the badge: a 6 px `Lavender` dot.
+4. **Pack card** (`GlassSurface(strong)`, radius 24, padding 16): "{title} · {rows}×{cols}" (SG Bold 20),
+   "{solved} of {total} solved · {next pack} unlocked" or "· {next} unlocks at 15" (Inter 13 `TextMuted`),
+   progress bar; right side after a 1 px divider: ★ {stars} (`Gold`, `Number` 22) / "of {3×total} stars". Locked
+   pack: "Solve 15 in {previous} to unlock" and no bar.
+5. **Grid**: 5 columns, gap 9, tiles 62 high. Solved: glass radius 16, number (`Number` 18) + three 10 px stars
+   (gold / white α 0.18). Next to play (first unsolved): accent fill α 0.35→0.2, 1.5 px `#AAC3FF` α 0.9 border,
+   glow, number + small ▶. Other unsolved: white α 0.03 fill, 1 px white α 0.07 border, number in `TextFaint`.
+   Locked pack: every tile shows a lock icon instead of the number and is not clickable.
+6. Add to `LevelSelectionState` only what this needs (`starsEarned`, `nextLevelId`, next-pack name and unlock
+   flag), computed in the ViewModel.
+
+---
+
+### U7 — Remaining screens follow the system · Type: UI · Status: READY
+
+Splash, Onboarding, Settings and every dialog: use `ColorLinkScaffold` (aurora), `GlassSurface` for cards,
+the new type scale, `PrimaryGlowButton` / `GlassButton` / `GlassIconButton`, glass pills. Settings rows: one
+`GlassSurface` radius 24 per group, rows 56 high with 1 px white α 0.08 dividers, switches with the accent
+colour. No layout changes beyond that. Then remove components nothing uses any more (`ColorLinkTopAppBar` if
+unused, old `ControlCircleButton` if replaced) and grep that `Color(0x` literals in feature code only come from
+`NeonGlass.kt` tokens.
+
+**Check (end of §2b):** walk every screen on the emulator; no text clips at 360 dp width; TalkBack reads the stat
+columns as "Moves 5 of 7 links", "Time 0:34, par 0:57", "Score 92".
+
+---
+
 ## 3. Decision log
 
 | ID | Decision | Date |
@@ -1032,6 +1268,7 @@ Confirm these are in place; do not re-implement:
 | D8 | **Palette re-tuned** for the dark background and color-vision deficiency (hex values in F16; check script in `docs/prototypes/palette_check.py`). | 2026-12-02 |
 | D10 | **Drawing through another path cuts it**; the cut path is restored if you backtrack in the same drag (F20). | 2026-12-02 |
 | D13 | **Rename before launch** ("Color Link" is crowded); working name "Mixwire", pending trademark check; replace `com.example` application ID (F19). | 2026-12-02 |
+| D14 | **UI redesign: "Neon Glass, matured"** (canvas Round 4): frosted glass over a colour aurora, gem dots, Space Grotesk + Inter, floating nav. Real backdrop blur via the **Haze** library (1.6.x, Compose Multiplatform 1.8). Spec: §2b, mockups in `docs/design/neon-glass/`. | 2026-12-04 |
 | D4a | Tone: **light challenge** — stars, par time and Link IQ, but no lives, no fail states, no forced timers. | 2026-12-02 |
 
 ---
