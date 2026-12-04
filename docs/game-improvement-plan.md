@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R13
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R14, then R15
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R13** (then stop). (F1–F18, F20, R0–R12 and U1–U7 are `DONE`.)
+   **R14, R15** — one commit each, in this order. (F1–F18, F20, R0–R13 and U1–U7 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -115,7 +115,76 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R13 — Redesign review: board touch offset, hint bought without asking, system bars (review 9, 2026-12-04) · Severity: CRITICAL · Status: DONE (e53f6de)
+### R15 — Alignment fixes from device screenshots (review 11, 2026-12-04) · Severity: HIGH · Status: READY
+
+From the developer's phone screenshots (Home, Levels, Gameplay, level complete). Do this after R14.
+1. **Root cause — text sits at the top of every glass pill, chip and button.** `GlassSurface` wraps its content in a
+   `Box` with the default `TopStart` alignment, so when a caller gives the surface a fixed height (pills 34, tabs
+   36, status chip 36, `GlassButton` 50) the content is drawn at the top instead of the middle. Visible on: the coin
+   and hint pills (Home, Levels), every pack tab, the "0 of 5 links" chip, and the Replay / Levels buttons on the
+   level-complete sheet. Fix in one place: give `GlassSurface` a `contentAlignment: Alignment = Alignment.TopStart`
+   parameter and `propagateMinConstraints = true` on its inner `Box`; pass `Alignment.Center` from pills, tabs,
+   the status chip, `GlassButton` and `GlassIconButton` (and remove their inner wrap-content boxes). Check every
+   other fixed-height `GlassSurface` caller.
+2. **Stats strip — SCORE column sits lower than MOVES and TIME** (the problem reported on 2026-12-04 is back): the
+   `Row` uses `verticalAlignment = CenterVertically`, and the SCORE column is shorter (a 4 px bar instead of a 16 px
+   text line), so it is centred lower. Use `Alignment.Top` for the row, and give the third line of every column
+   the same fixed slot: a `Box(Modifier.height(16.mdp()), contentAlignment = Center)` holding either the sub-text or
+   the bar. Same in the level-complete stats strip. Make the dividers full height of the strip minus 8 px.
+3. **MOVES sub-line reads wrong.** "5 / of 4 links" looks like a progress count. Change the sub-line to
+   **"par {pairs}"** (Perfect = moves equal to the number of links). Spec error, not yours.
+4. **Tool dock — "Hint" label is lower than "Undo"/"Restart".** The hint circle (46) is taller than the side icons
+   (23). Give all three buttons the same structure: a 46 px-high icon slot (`contentAlignment = Center`) and the
+   label under it, so the three labels share one baseline.
+5. **Level complete — star order and the unearned star.** Order must be **Solved → Fast → Perfect** (developer's
+   request; pop-in delays 0 / 120 / 240 ms in that order). The unearned badge is drawn tiny because its scale
+   starts at 0.6 and only animates when earned: animate every badge to 1.0 (unearned ones just stay grey), so all
+   three badges have the same star size (44), name (Inter Bold 13) and sub-line (Inter 11.5). Use three
+   `Modifier.weight(1f)` columns instead of `SpaceEvenly`. Perfect's sub-line: "{moves} · par {pairs}".
+6. **Level complete — stat wording.** LINK IQ with delta 0: "no change" in `TextMuted`, not red (red only for a
+   real drop). COINS with 0 earned (replay): value "—" and sub-line "already earned"; otherwise "+{n}" / "total
+   {coins}" as in U4.
+7. **Gameplay header still shows the pack id** ("WARMUP"): `GameplayScreen` line ~96 passes `state.level?.packId`
+   to the header. Use `state.packTitle` there too (R13.6 fixed only the sheet).
+8. **Home — Daily and Streak cards are misaligned.** "Daily puzzle" sits ~25 px lower than "Day streak" because the
+   two cards use different layouts. Same structure for both, top-aligned: icon row (36), 8 px gap, title
+   (`titleMd`), 2 px gap, one sub-line; both cards the same height (`IntrinsicSize.Max` row + `fillMaxHeight`).
+   Streak sub-line "Solve today to keep it" (fits one line); line height of all sub-lines 1.3× font size.
+9. **Levels — pack tabs.** The last tab is cut by the screen padding ("Medium" clipped): the `LazyRow` must span the
+   full screen width with `contentPadding = PaddingValues(horizontal = 20.mdp())`. The selected tab is hard to
+   see: use the U6.3 style (accent gradient α 0.32→0.18, white text, glow) so it stands out clearly.
+10. **Floating nav — active pill.** The active item shows a lighter band across its top half instead of a 1 px
+    highlight line. Draw the highlight as a 1 px line (white α 0.18) on the top edge only, over a flat fill.
+
+**Check:** take the same four screenshots again after the fix — in every pill, chip and button the text is
+vertically centred; the three stat labels and values line up; the three dock labels line up.
+
+### R14 — R13 leftovers: bottom insets, mixer size, Home (review 10, 2026-12-04) · Severity: MEDIUM · Status: READY
+
+Review of `e53f6de` (R13). Points 1, 2, 4, 5, 7 and 10 are done and correct (touch mapping test, hint dialog,
+overlays blurred, mixer chip, score bar, sheet entrance). These were skipped or half done — do each one:
+1. **R13.3 bottom inset.** `navigationBarsPadding` is imported in `GameplayScreen.kt` but never used: the tool dock
+   and the level-complete sheet still sit under the gesture bar. Pad the Gameplay content column's bottom with
+   `WindowInsets.navigationBars` (dock stays 24 px above it) and lift the level-complete sheet by the same inset
+   (+12 px). Same for Onboarding/Splash bottom buttons if they touch the bottom edge.
+2. **R13.6 Home pack title.** `HomeViewModel` line ~98 still builds the title from the id
+   (`packId.replaceFirstChar`): Continue card shows "Mixlab"/"Warmup". Use `LevelPack.title` from
+   `GetPacksWithUnlockStateUseCase()` (already loaded there). Delete the now-unused `unlockedWorldInfo` field.
+3. **R13.8 mixer size.** `GameBoard` still passes `cellSizeDp * 0.80f` to `MixerNode`, and `MixerNode` still scales
+   to 1.15 on fill. Pass `cellSizeDp` (full cell), keep ring radius `0.40 × size` (= Ø 0.80·C), pips Ø 0.28·C at
+   18 % / 82 %, and delete the 1.15 scale animation.
+4. **R13.9 Home scroll.** Home's content column is still not scrollable: add `verticalScroll(rememberScrollState())`
+   and 104 px bottom spacer above the nav.
+5. **R13.11 Mix Lab card.** Still opens Levels on the default tab. Add `HomeIntent.MixLabClicked` →
+   `HomeEvent.NavigateToLevelSelection(packId = "mixlab")`; `LevelSelectionViewModel` selects that pack on load
+   (navigation argument or a one-shot `initialPackId`).
+6. **R13.12 logic out of VMs/UI.** Add `GetPackProgressUseCase(packId): PackProgress(solved, total, stars,
+   isComplete)` in `:domain` (uses `LevelRepository` + `ProgressRepository`, with a test). Use it in
+   `HomeViewModel` (continue card counts) and `LevelSelectionViewModel` (stars, completed packs) instead of reading
+   repositories in the ViewModels. Remove the repository constructor params added to both ViewModels in R13.
+7. **Housekeeping.** Add `.artifacts/` (Android Studio agent files) to `.gitignore`; never commit it.
+
+### R13 — Redesign review: board touch offset, hint bought without asking, system bars (review 9, 2026-12-04) · Severity: CRITICAL · Status: DONE (e53f6de) — points 3, 6, 8, 9, 11, 12 finished by R14
 
 Review of U2–U7 (`adc4404` … `048216a`; they were all done in one run although the prompt said to stop after U2 —
 §0 rule 11). The new look is mostly right; these are wrong or missing:
