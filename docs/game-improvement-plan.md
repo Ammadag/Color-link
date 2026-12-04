@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R11
+> ## ✅ STATUS: READY FOR IMPLEMENTATION — next: R12
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
@@ -12,7 +12,7 @@ Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added f
 1. **Precondition:** the KMP migration is finished — `docs/kmp-migration-plan.md` Phase 8 "Final verify" passes.
    If it does not, stop and report.
 2. Implement **only items whose Status is `READY`**, in this order:
-   **R11**. (F1–F18, F20 and R0–R10 are `DONE`.)
+   **R12**. (F1–F18, F20 and R0–R11 are `DONE`.)
    (F19 is NEEDS SETUP and M1 is NEEDS SETUP — skip both until their status changes.)
    Skip `NEEDS DECISION` items and everything in §4 (Discussion backlog).
 3. Follow `AGENTS.md` (MVI, Clean Architecture, 4 modules, Koin, offline-first, KMP rules). Gameplay rules
@@ -115,7 +115,25 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R11 — Mix Lab cannot be won: the second line into a mixer cuts the first (review 7, 2026-12-04) · Severity: CRITICAL · Status: DONE (bd5617d)
+### R12 — R11 leftovers: mixer tests and fill feedback (review 8, 2026-12-04) · Severity: LOW · Status: READY
+
+Review of `bd5617d` (R11; it was committed with F17's title by mistake — §0 rule 7: the title must be the heading
+of the item being done). Points 1, 2, 3, 5, 6 are correct; `SolutionReplayTest` passes for all 970 bundled levels,
+so Mix Lab and Saturday dailies can be won. Still missing:
+1. **R11 point 4 tests** (none were added; only existing tests were adapted to the new signatures). In `:domain`
+   commonTest: `GameplayValidatorTest` — an input color completes into a mixer; a non-input color is `Invalid`;
+   `isMixerFilled` is true only with both inputs completed into it and becomes false after one input is cut by a
+   crossing line (use `ApplyCutsUseCase`); `checkWinCondition` is false with only one input connected.
+   `StartPathUseCaseTest` — touching a mixer returns `null`. `ApplyCutsUseCaseTest` — the second input entering the
+   mixer keeps the first input completed. In `:data`: a mapper test — a mixer level maps to one start dot per input
+   pair plus one `Mixer` dot with the right `inputs`, and no end dot on the mixer cell.
+2. **R11 point 7 — fill feedback missing.** `MixerNode` was not changed. When `isFilled` turns true, animate the
+   fill (`animateFloatAsState` scale 0.6→1, ~250 ms) and do one light haptic (`LocalHapticFeedback`,
+   `HapticFeedbackType.TextHandleMove`) — only on the false→true change, not on every recomposition.
+3. **R11 point 6 (small):** also set `mixLabOpened = true` when a Mix Lab level is started (`GameplayViewModel`
+   load), not only from Level Selection.
+
+### R11 — Mix Lab cannot be won: the second line into a mixer cuts the first (review 7, 2026-12-04) · Severity: CRITICAL · Status: DONE (bd5617d) — committed as bd5617d under the wrong title (F17's); points 4, 7 finished by R12
 
 Review of `92a85b6` (F17). Data mapping, the validator's mixer rules, the mixer drawing and `LevelContentTest` are
 correct. But the gameplay use cases were not updated for two lines sharing one cell, so **no Mix Lab level and no
