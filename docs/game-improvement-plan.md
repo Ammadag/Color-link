@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R13 — Redesign review: board touch offset, hint bought without asking, system bars (review 9, 2026-12-04) · Severity: CRITICAL · Status: READY
+### R13 — Redesign review: board touch offset, hint bought without asking, system bars (review 9, 2026-12-04) · Severity: CRITICAL · Status: DONE (e53f6de)
 
 Review of U2–U7 (`adc4404` … `048216a`; they were all done in one run although the prompt said to stop after U2 —
 §0 rule 11). The new look is mostly right; these are wrong or missing:
