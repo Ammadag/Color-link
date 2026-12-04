@@ -1157,7 +1157,7 @@ centred, then status chip, 14 apart)* · tool dock · 24 bottom padding.
 
 ---
 
-### U4 — Level complete sheet · Type: UI · Status: READY
+### U4 — Level complete sheet · Type: UI · Status: DONE (4b7cb39)
 
 Replace `LevelCompleteOverlay` with a bottom sheet over the board (board stays visible above it at α 0.55):
 `GlassSurface(strong)` radius 32, inset 12 from the screen edges, extra fill `linearGradient` 170°
