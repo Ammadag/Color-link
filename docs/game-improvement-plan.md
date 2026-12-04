@@ -1042,7 +1042,7 @@ Do not mix with `sdp()` in redesigned code.
 
 ---
 
-### U1 — Glass foundation: fonts, Haze, aurora background, GlassSurface · Type: UI · Status: READY
+### U1 — Glass foundation: fonts, Haze, aurora background, GlassSurface · Type: UI · Status: DONE (55868ae)
 
 1. **Fonts.** The TTFs are already in `core/src/commonMain/composeResources/font/` (Space Grotesk 500/600/700,
    Inter 400/500/600/700; licenses in `docs/licenses/`). In `core/build.gradle.kts` add
