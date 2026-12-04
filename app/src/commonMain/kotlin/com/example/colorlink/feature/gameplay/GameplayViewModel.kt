@@ -153,6 +153,9 @@ class GameplayViewModel(
                 val nextId = getNextLevelUseCase(level)
                 val parSecs = calculateParTimeUseCase(level)
                 val settings = getSettingsUseCase().first()
+                if (level.packId == "mixlab" && !settings.mixLabOpened) {
+                    settingsRepository.updateSettings(settings.copy(mixLabOpened = true))
+                }
                 val showCoach = level.packId == "mixlab" && !settings.mixLabCoachSeen
 
                 updateState {

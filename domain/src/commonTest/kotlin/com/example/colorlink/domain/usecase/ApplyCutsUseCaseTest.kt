@@ -4,6 +4,7 @@ import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.ColorPath
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
+import com.example.colorlink.domain.model.DotKind
 import com.example.colorlink.domain.model.Level
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,5 +50,32 @@ class ApplyCutsUseCaseTest {
         val result = useCase(level, listOf(oldActive), newActive)
 
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun secondInputEnteringMixerKeepsFirstInputCompleted() {
+        val mixerDot = Dot(
+            id = "mixer_1",
+            color = DotColor.Purple,
+            position = BoardPosition(1, 1),
+            kind = DotKind.Mixer,
+            inputs = setOf(DotColor.Red, DotColor.Blue)
+        )
+        val mixerLevel = Level(
+            id = "mix_test", number = 1, rows = 3, columns = 3,
+            dots = listOf(
+                Dot("r1", DotColor.Red, BoardPosition(0, 1)),
+                Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+                mixerDot
+            )
+        )
+
+        val completedRed = ColorPath(DotColor.Red, listOf(BoardPosition(0, 1), BoardPosition(1, 1)), isCompleted = true)
+        val activeBlue = ColorPath(DotColor.Blue, listOf(BoardPosition(1, 0), BoardPosition(1, 1)), isCompleted = true)
+
+        val result = useCase(mixerLevel, listOf(completedRed), activeBlue)
+
+        assertEquals(1, result.size)
+        assertEquals(completedRed, result[0])
     }
 }
