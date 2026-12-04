@@ -18,7 +18,7 @@ class FakeDailyLevelRepository(private val dailyLevels: List<Level>) : LevelRepo
     override suspend fun getPackIds(): List<String> = listOf("warmup")
     override suspend fun getPacks(): List<LevelPack> = emptyList()
     override suspend fun getDailyLevel(epochDay: Long): Level {
-        val startEpochDay = 20820L
+        val startEpochDay = 20819L
         val diff = epochDay - startEpochDay
         val index = (diff.rem(dailyLevels.size) + dailyLevels.size).rem(dailyLevels.size).toInt()
         return dailyLevels[index]
@@ -44,8 +44,8 @@ class GetDailyPuzzleUseCaseTest {
 
     @Test
     fun sameDateReturnsSamePuzzle() = runTest {
-        val res1 = useCase(epochDayOverride = 20820L)
-        val res2 = useCase(epochDayOverride = 20820L)
+        val res1 = useCase(epochDayOverride = 20819L)
+        val res2 = useCase(epochDayOverride = 20819L)
 
         assertEquals("daily_0001", res1.level.id)
         assertEquals(res1.level.id, res2.level.id)
@@ -53,31 +53,31 @@ class GetDailyPuzzleUseCaseTest {
 
     @Test
     fun dayIndexWrapsCorrectly() = runTest {
-        // Start date epoch day: 20820 (index 0)
-        val res0 = useCase(epochDayOverride = 20820L)
+        // Start date 2027-01-01 = epoch day 20819 (index 0)
+        val res0 = useCase(epochDayOverride = 20819L)
         assertEquals("daily_0001", res0.level.id)
 
         // Day +1 -> index 1
-        val res1 = useCase(epochDayOverride = 20821L)
+        val res1 = useCase(epochDayOverride = 20820L)
         assertEquals("daily_0002", res1.level.id)
 
         // Day +2 -> wraps to index 0
-        val res2 = useCase(epochDayOverride = 20822L)
+        val res2 = useCase(epochDayOverride = 20821L)
         assertEquals("daily_0001", res2.level.id)
 
         // Day before start date (-1) -> wraps to index 1
-        val resPrev = useCase(epochDayOverride = 20819L)
+        val resPrev = useCase(epochDayOverride = 20818L)
         assertEquals("daily_0002", resPrev.level.id)
     }
 
     @Test
     fun returnsSolvedStatus() = runTest {
-        val resBefore = useCase(epochDayOverride = 20820L)
+        val resBefore = useCase(epochDayOverride = 20819L)
         assertFalse(resBefore.isSolved)
 
         progressRepo.saveLevelProgress(LevelProgress("daily_0001", isCompleted = true, bestMoves = 5, stars = 3, completedAtMillis = 1000L))
 
-        val resAfter = useCase(epochDayOverride = 20820L)
+        val resAfter = useCase(epochDayOverride = 20819L)
         assertTrue(resAfter.isSolved)
     }
 }
