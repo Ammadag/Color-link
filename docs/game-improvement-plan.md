@@ -115,7 +115,7 @@ composables").
    `UIAccessibilityShouldDifferentiateWithoutColor()` is true, store `colorBlindMode = true`. Android: no change.
 **Tests:** `GameplayViewModel` exposes `colorBlindMode` from settings; onboarding toggle intent updates the setting.
 
-### R11 — Mix Lab cannot be won: the second line into a mixer cuts the first (review 7, 2026-12-04) · Severity: CRITICAL · Status: READY
+### R11 — Mix Lab cannot be won: the second line into a mixer cuts the first (review 7, 2026-12-04) · Severity: CRITICAL · Status: DONE (bd5617d)
 
 Review of `92a85b6` (F17). Data mapping, the validator's mixer rules, the mixer drawing and `LevelContentTest` are
 correct. But the gameplay use cases were not updated for two lines sharing one cell, so **no Mix Lab level and no
