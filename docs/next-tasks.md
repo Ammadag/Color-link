@@ -129,7 +129,7 @@ Haze, the bundled fonts, compose resources and T4 must compile for iOS.
 
 ---
 
-### T6 — iOS daily reminder · Status: READY (skip if T5 is BLOCKED)
+### T6 — iOS daily reminder · Status: DONE (02312a5)
 
 `PlatformAppModule.ios.kt` has `TODO(ios-notifications)` and binds `NoOpScheduleNotificationsUseCase`.
 Implement `IosScheduleNotificationsUseCase` with `UNUserNotificationCenter`:
