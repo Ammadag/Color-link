@@ -89,7 +89,7 @@ for mid/low-end phones.
 
 ---
 
-### T4 — Real sound effects · Status: READY
+### T4 — Real sound effects · Status: DONE (edd1e63)
 
 Today `AndroidAudioController` plays telephone beeps from `ToneGenerator`, and iOS has no sound at all. Proper
 game sounds are already in the project: `core/src/commonMain/composeResources/files/sounds/`
