@@ -51,7 +51,7 @@ active nav pill has no band.
 
 ---
 
-### T2 — Glass performance · Status: READY
+### T2 — Glass performance · Status: DONE (e7ad168)
 
 Every `GlassSurface` runs a Haze blur. The Levels grid has 30 tiles + 7 tabs, each with its own blur — too heavy
 for mid/low-end phones.
