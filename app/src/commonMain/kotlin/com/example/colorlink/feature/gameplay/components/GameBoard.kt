@@ -33,7 +33,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.colorlink.core.ui.components.DotNode
+import com.example.colorlink.ui.accessibility.boardDescription
 import com.example.colorlink.core.ui.components.GlassSurface
 import com.example.colorlink.core.ui.components.MixerNode
 import com.example.colorlink.core.ui.components.ShapeGlyph

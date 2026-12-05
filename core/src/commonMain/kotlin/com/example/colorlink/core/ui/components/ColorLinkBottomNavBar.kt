@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.mdp
 import com.example.colorlink.core.ui.theme.msp
@@ -73,6 +77,10 @@ fun ColorLinkBottomNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.mdp())
+                            .semantics {
+                                this.role = Role.Tab
+                                this.selected = isSelected
+                            }
                             .then(
                                 if (isSelected) {
                                     Modifier

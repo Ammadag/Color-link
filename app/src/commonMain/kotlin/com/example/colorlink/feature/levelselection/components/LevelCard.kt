@@ -25,7 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.colorlink.core.ui.components.GlassSurface
+import com.example.colorlink.ui.accessibility.levelTileDescription
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.NeonGlass
 import com.example.colorlink.core.ui.theme.mdp
@@ -43,11 +46,14 @@ fun LevelCard(
     val progress = levelWithProgress.progress
     val isSolved = progress?.isCompleted == true
     val shape = RoundedCornerShape(16.mdp())
+    val tileDesc = levelTileDescription(levelWithProgress, isPackUnlocked, isNextToPlay)
 
     if (!isPackUnlocked) {
         // Locked Pack Tile
         GlassSurface(
-            modifier = modifier.height(62.mdp()),
+            modifier = modifier
+                .height(62.mdp())
+                .semantics { contentDescription = tileDesc },
             shape = shape,
             blur = false
         ) {
@@ -68,7 +74,9 @@ fun LevelCard(
     } else if (isSolved) {
         // Solved Tile
         GlassSurface(
-            modifier = modifier.height(62.mdp()),
+            modifier = modifier
+                .height(62.mdp())
+                .semantics { contentDescription = tileDesc },
             shape = shape,
             blur = false,
             onClick = { onClick(levelWithProgress.level.id) }
@@ -149,7 +157,9 @@ fun LevelCard(
     } else {
         // Other Unsolved Tile
         GlassSurface(
-            modifier = modifier.height(62.mdp()),
+            modifier = modifier
+                .height(62.mdp())
+                .semantics { contentDescription = tileDesc },
             shape = shape,
             blur = false,
             onClick = { onClick(levelWithProgress.level.id) }
