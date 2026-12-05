@@ -30,6 +30,10 @@ class AndroidAudioController(
         playTone(ToneGenerator.TONE_PROP_PROMPT, 50)
     }
 
+    override fun playMixer() {
+        playTone(ToneGenerator.TONE_PROP_PROMPT, 50)
+    }
+
     override fun playLevelWin() {
         playTone(ToneGenerator.TONE_PROP_ACK, 120)
     }

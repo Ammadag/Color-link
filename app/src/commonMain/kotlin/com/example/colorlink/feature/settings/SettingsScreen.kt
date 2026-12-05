@@ -109,13 +109,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
                     SettingsToggleItem(
-                        icon = Icons.Default.MusicNote,
-                        label = "Background Music",
-                        enabled = state.settings.musicEnabled,
-                        onToggle = { onIntent(SettingsIntent.ToggleMusic(it)) }
-                    )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
-                    SettingsToggleItem(
                         icon = Icons.Default.Vibration,
                         label = "Haptic Feedback",
                         enabled = state.settings.hapticsEnabled,
@@ -144,13 +137,6 @@ fun SettingsScreen(
                         label = "Notifications",
                         enabled = state.settings.notificationsEnabled,
                         onToggle = { onIntent(SettingsIntent.ToggleNotifications(it)) }
-                    )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.mdp())
-                    SettingsClickItem(
-                        icon = Icons.Default.Public,
-                        label = "Language",
-                        value = state.settings.language,
-                        onClick = { /* Show language selector */ }
                     )
                 }
             }
@@ -258,51 +244,5 @@ private fun SettingsToggleItem(
                 uncheckedBorderColor = Color.Transparent
             )
         )
-    }
-}
-
-@Composable
-private fun SettingsClickItem(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.mdp())
-            .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = NeonGlass.TextMuted,
-                modifier = Modifier.size(20.mdp())
-            )
-            Spacer(modifier = Modifier.width(14.mdp()))
-            Text(
-                text = label,
-                style = ColorLinkTheme.typography.bodyLg,
-                color = NeonGlass.TextStrong
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = value,
-                style = ColorLinkTheme.typography.bodyMd,
-                color = NeonGlass.TextMuted
-            )
-            Spacer(modifier = Modifier.width(6.mdp()))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = NeonGlass.TextMuted,
-                modifier = Modifier.size(18.mdp())
-            )
-        }
     }
 }

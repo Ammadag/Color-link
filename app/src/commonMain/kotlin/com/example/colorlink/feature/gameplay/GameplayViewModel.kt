@@ -78,6 +78,7 @@ class GameplayViewModel(
 
     private val history = ArrayDeque<HistorySnapshot>()
     private var pathsAtStrokeStart: List<ColorPath> = emptyList()
+    private var previousFilledMixerCount: Int = 0
     private var timerJob: Job? = null
 
     init {
@@ -283,6 +284,12 @@ class GameplayViewModel(
                     hapticsController.vibrateLight()
                     updatedPaths = applyCutsUseCase(level, pathsAtStrokeStart, result.completedPath)
                     updatedPaths = updatedPaths + result.completedPath
+                    val currentFilledMixers = GameplayValidator.filledMixerCount(level, updatedPaths)
+                    if (currentFilledMixers > previousFilledMixerCount) {
+                        hapticsController.vibrateLight()
+                        audioController.playMixer()
+                    }
+                    previousFilledMixerCount = currentFilledMixers
                     val color = result.completedPath.color
                     val isNewColor = color != state.value.lastMovedColor
                     updateState {
@@ -413,6 +420,10 @@ class GameplayViewModel(
         pathsAtStrokeStart = emptyList()
         if (history.isNotEmpty() && !state.value.isCompleted) {
             val snapshot = history.removeLast()
+            val level = state.value.level
+            if (level != null) {
+                previousFilledMixerCount = GameplayValidator.filledMixerCount(level, snapshot.paths)
+            }
             updateState {
                 copy(
                     paths = snapshot.paths,
@@ -428,6 +439,7 @@ class GameplayViewModel(
         audioController.playButtonClick()
         hapticsController.vibrateLight()
         pathsAtStrokeStart = emptyList()
+        previousFilledMixerCount = 0
         updateState {
             copy(
                 paths = emptyList(),

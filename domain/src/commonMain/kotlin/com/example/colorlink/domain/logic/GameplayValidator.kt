@@ -80,6 +80,11 @@ object GameplayValidator {
         }
     }
 
+    fun filledMixerCount(level: Level, paths: List<ColorPath>): Int {
+        val mixers = level.dots.filter { it.kind == DotKind.Mixer }
+        return mixers.count { isMixerFilled(level, it, paths) }
+    }
+
     fun allPairsConnected(level: Level, paths: List<ColorPath>): Boolean {
         val endpointColors = level.dots.filter { it.kind == DotKind.Endpoint }.map { it.color }.distinct()
         return endpointColors.all { color ->

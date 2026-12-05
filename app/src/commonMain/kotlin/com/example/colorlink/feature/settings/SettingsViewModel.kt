@@ -23,14 +23,12 @@ class SettingsViewModel(
         when (intent) {
             SettingsIntent.LoadSettings -> loadSettings()
             is SettingsIntent.ToggleHaptics -> updateSettings { copy(hapticsEnabled = intent.enabled) }
-            is SettingsIntent.ToggleMusic -> updateSettings { copy(musicEnabled = intent.enabled) }
             is SettingsIntent.ToggleSound -> updateSettings { copy(soundEnabled = intent.enabled) }
             is SettingsIntent.ToggleNotifications -> {
                 updateSettings { copy(notificationsEnabled = intent.enabled) }
                 scheduleNotificationsUseCase(intent.enabled)
             }
             is SettingsIntent.ToggleColorBlindMode -> updateSettings { copy(colorBlindMode = intent.enabled) }
-            is SettingsIntent.LanguageSelected -> updateSettings { copy(language = intent.language) }
             SettingsIntent.BackClicked -> emitEvent(SettingsEvent.NavigateBack)
             is SettingsIntent.TabClicked -> {
                 when (intent.tab) {

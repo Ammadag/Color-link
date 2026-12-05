@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,8 +14,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
@@ -33,13 +30,6 @@ fun MixerNode(
     val themeColors = ColorLinkTheme.colors
     val composeOutputColor = outputColor.toComposeColor(themeColors)
     val composeInputColors = inputColors.map { it.toComposeColor(themeColors) }
-    val haptic = LocalHapticFeedback.current
-
-    LaunchedEffect(isFilled) {
-        if (isFilled) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-    }
 
     val fillScale by animateFloatAsState(
         targetValue = if (isFilled) 1.0f else 0.6f,

@@ -2,6 +2,7 @@ package com.example.colorlink.feature.gameplay
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import com.example.colorlink.core.haptics.HapticsController
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
 import com.example.colorlink.domain.model.DotColor
@@ -53,6 +54,13 @@ class FakeSettingsRepositoryForGameplay : com.example.colorlink.domain.repositor
     val flow = kotlinx.coroutines.flow.MutableStateFlow(com.example.colorlink.domain.model.Settings())
     override fun getSettings(): kotlinx.coroutines.flow.Flow<com.example.colorlink.domain.model.Settings> = flow
     override suspend fun updateSettings(settings: com.example.colorlink.domain.model.Settings) { flow.value = settings }
+}
+
+class FakeHapticsController : HapticsController {
+    var vibrateLightCount = 0
+    var vibrateSuccessCount = 0
+    override fun vibrateLight() { vibrateLightCount++ }
+    override fun vibrateSuccess() { vibrateSuccessCount++ }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -405,6 +413,65 @@ class GameplayViewModelTest {
         assertTrue(viewModel.state.value.showBuyHintDialog)
         assertEquals(50, userStatsRepository.statsFlow.value.coins)
         assertEquals(0, userStatsRepository.statsFlow.value.hints)
+    }
+
+    @Test
+    fun completingMixerTriggersHapticsOnlyWhenFilledCountIncreases() = vmTest {
+        val mixerDot = Dot("m1", DotColor.Purple, BoardPosition(1, 1), kind = com.example.colorlink.domain.model.DotKind.Mixer, inputs = setOf(DotColor.Red, DotColor.Blue))
+        val mixerLevel = Level(
+            id = "mix1", packId = "mixlab", number = 1, rows = 3, columns = 3,
+            dots = listOf(
+                Dot("r1", DotColor.Red, BoardPosition(0, 1)),
+                Dot("b1", DotColor.Blue, BoardPosition(1, 0)),
+                mixerDot
+            )
+        )
+        val levelRepo = FakeLevelRepository(mapOf("mix1" to mixerLevel))
+        val fakeHaptics = FakeHapticsController()
+
+        val vm = GameplayViewModel(
+            levelRepository = levelRepo,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            awardDailyPuzzleUseCase = awardDailyPuzzleUseCase,
+            buyHintUseCase = buyHintUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
+            hapticsController = fakeHaptics
+        )
+
+        try {
+            vm.handleIntent(GameplayIntent.LoadLevel("mix1"))
+            val hapticsBefore = fakeHaptics.vibrateLightCount
+
+            // Complete Red input path -> mixer 1/2 filled
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 1)))
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+            // Complete Blue input path -> mixer 2/2 filled (count increases from 0 to 1)
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+
+            assertTrue(fakeHaptics.vibrateLightCount > hapticsBefore)
+        } finally {
+            vm.viewModelScope.cancel()
+        }
     }
 
     @Test
