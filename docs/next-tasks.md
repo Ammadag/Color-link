@@ -115,7 +115,7 @@ game sounds are already in the project: `core/src/commonMain/composeResources/fi
 
 ---
 
-### T5 — iOS build check · Status: READY
+### T5 — iOS build check · Status: DONE (edd1e63)
 
 Haze, the bundled fonts, compose resources and T4 must compile for iOS.
 1. Run `./gradlew :core:compileKotlinIosSimulatorArm64 :app:linkDebugFrameworkIosSimulatorArm64`
