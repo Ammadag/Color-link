@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import com.example.colorlink.core.ui.theme.ColorLinkTheme
 import com.example.colorlink.core.ui.theme.mdp
 import com.example.colorlink.core.ui.theme.msp
@@ -42,6 +43,8 @@ fun ColorLinkBottomNavBar(
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val density = LocalDensity.current
+    val insetPx = with(density) { 18.mdp().toPx() }
     Box(
         modifier = modifier
             .navigationBarsPadding()
@@ -80,14 +83,7 @@ fun ColorLinkBottomNavBar(
                                             ambientColor = Color(0xFF6E8CFF).copy(alpha = 0.25f)
                                         )
                                         .clip(RoundedCornerShape(18.mdp()))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    Color.White.copy(alpha = 0.16f),
-                                                    Color(0xFF8CA5FF).copy(alpha = 0.16f)
-                                                )
-                                            )
-                                        )
+                                        .background(Color(0xFF8CA5FF).copy(alpha = 0.16f))
                                 } else Modifier
                             )
                             .clickable { onItemClick(item) },
@@ -96,9 +92,9 @@ fun ColorLinkBottomNavBar(
                         if (isSelected) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 drawLine(
-                                    color = Color.White.copy(alpha = 0.55f),
-                                    start = Offset(0f, 0.5f),
-                                    end = Offset(size.width, 0.5f),
+                                    color = Color.White.copy(alpha = 0.18f),
+                                    start = Offset(insetPx, 0.5f),
+                                    end = Offset(size.width - insetPx, 0.5f),
                                     strokeWidth = 1f
                                 )
                             }

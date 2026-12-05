@@ -696,6 +696,7 @@ private fun LevelCompleteOverlay(
     linkIqDelta: Int?,
     coinsAwarded: Int,
     packBonusAwarded: Int,
+    totalCoins: Int = 0,
     hasNextLevel: Boolean,
     isDaily: Boolean = false,
     onNextLevel: () -> Unit,
@@ -867,7 +868,7 @@ private fun LevelCompleteOverlay(
                             // Column 3: COINS
                             val totalCoinsEarned = coinsAwarded + packBonusAwarded
                             val coinsVal = if (totalCoinsEarned > 0) "+$totalCoinsEarned" else "—"
-                            val coinsSub = if (totalCoinsEarned > 0) "reward" else "already earned"
+                            val coinsSub = if (totalCoinsEarned > 0) "total $totalCoins" else "already earned"
                             val coinsColor = if (totalCoinsEarned > 0) NeonGlass.Gold else NeonGlass.TextMuted
 
                             Column(

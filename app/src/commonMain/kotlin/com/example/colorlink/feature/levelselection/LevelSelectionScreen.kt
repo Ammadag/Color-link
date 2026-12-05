@@ -174,7 +174,9 @@ fun LevelSelectionScreen(
                 val maxPackStars = state.totalCount * 3
 
                 GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.mdp()),
                     shape = RoundedCornerShape(24.mdp()),
                     strong = true
                 ) {
@@ -263,7 +265,11 @@ fun LevelSelectionScreen(
             Spacer(modifier = Modifier.height(16.mdp()))
 
             // Level Grid (5 columns, gap 9.mdp(), tiles 62.mdp() high)
-            Box(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 20.mdp())
+            ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),

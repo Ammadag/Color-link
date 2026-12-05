@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -95,74 +97,81 @@ fun HomeScreen(
 
             // 3. Two Cards in a Row (Daily & Streak)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(12.mdp())
             ) {
                 // Daily Puzzle Card
                 GlassSurface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(130.mdp()),
+                        .fillMaxHeight(),
                     shape = RoundedCornerShape(24.mdp()),
                     onClick = { onIntent(HomeIntent.DailyPuzzleClicked) }
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(14.mdp())
+                            .padding(14.mdp()),
+                        verticalArrangement = Arrangement.Top
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.mdp()),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
+                            Box(
+                                modifier = Modifier
+                                    .size(36.mdp())
+                                    .clip(RoundedCornerShape(12.mdp()))
+                                    .background(Color(0xFF14B8E6).copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.mdp())
-                                        .clip(RoundedCornerShape(12.mdp()))
-                                        .background(Color(0xFF14B8E6).copy(alpha = 0.14f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Nightlight,
-                                        contentDescription = null,
-                                        tint = Color(0xFF7FE9FF),
-                                        modifier = Modifier.size(20.mdp())
-                                    )
-                                }
-
-                                if (state.isDailyPuzzleSolved) {
-                                    Text(
-                                        text = "✓",
-                                        style = ColorLinkTheme.typography.number.copy(fontSize = 18.msp()),
-                                        color = NeonGlass.Positive
-                                    )
-                                } else {
-                                    Text(
-                                        text = "+30",
-                                        style = ColorLinkTheme.typography.number.copy(fontSize = 16.msp()),
-                                        color = NeonGlass.Gold
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.Nightlight,
+                                    contentDescription = null,
+                                    tint = Color(0xFF7FE9FF),
+                                    modifier = Modifier.size(20.mdp())
+                                )
                             }
 
-                            Column {
+                            if (state.isDailyPuzzleSolved) {
                                 Text(
-                                    text = "Daily puzzle",
-                                    style = ColorLinkTheme.typography.titleMd,
-                                    color = NeonGlass.TextStrong
+                                    text = "✓",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 18.msp()),
+                                    color = NeonGlass.Positive
                                 )
+                            } else {
                                 Text(
-                                    text = if (state.isDailyPuzzleSolved) "✓ Solved" else state.dailyPuzzleDifficulty,
-                                    style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 12.5.msp()),
-                                    color = if (state.isDailyPuzzleSolved) NeonGlass.Positive else NeonGlass.TextMuted
+                                    text = "+30",
+                                    style = ColorLinkTheme.typography.number.copy(fontSize = 16.msp()),
+                                    color = NeonGlass.Gold
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(8.mdp()))
+
+                        Text(
+                            text = "Daily puzzle",
+                            style = ColorLinkTheme.typography.titleMd,
+                            color = NeonGlass.TextStrong
+                        )
+
+                        Spacer(modifier = Modifier.height(2.mdp()))
+
+                        Text(
+                            text = if (state.isDailyPuzzleSolved) "✓ Solved" else state.dailyPuzzleDifficulty,
+                            style = ColorLinkTheme.typography.bodyMd.copy(
+                                fontSize = 12.5.msp(),
+                                lineHeight = 16.25.msp()
+                            ),
+                            color = if (state.isDailyPuzzleSolved) NeonGlass.Positive else NeonGlass.TextMuted,
+                            maxLines = 1
+                        )
                     }
                 }
 
@@ -170,79 +179,83 @@ fun HomeScreen(
                 GlassSurface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(130.mdp()),
+                        .fillMaxHeight(),
                     shape = RoundedCornerShape(24.mdp())
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(14.mdp())
+                            .padding(14.mdp()),
+                        verticalArrangement = Arrangement.Top
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.mdp()),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
+                            Box(
+                                modifier = Modifier
+                                    .size(36.mdp())
+                                    .clip(RoundedCornerShape(12.mdp()))
+                                    .background(Color(0xFFFC982C).copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.mdp())
-                                        .clip(RoundedCornerShape(12.mdp()))
-                                        .background(Color(0xFFFC982C).copy(alpha = 0.14f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFB463),
-                                        modifier = Modifier.size(20.mdp())
-                                    )
-                                }
-
-                                Text(
-                                    text = "${state.streakDays}",
-                                    style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp()),
-                                    color = NeonGlass.TextStrong
+                                Icon(
+                                    imageVector = Icons.Default.LocalFireDepartment,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFFB463),
+                                    modifier = Modifier.size(20.mdp())
                                 )
                             }
 
-                            Column {
-                                Text(
-                                    text = "Day streak",
-                                    style = ColorLinkTheme.typography.titleMd,
-                                    color = NeonGlass.TextStrong
-                                )
-                                if (state.isDailyPuzzleSolved) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(4.mdp()),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(top = 4.mdp())
-                                    ) {
-                                        val activeSegments = minOf(state.streakDays, 7)
-                                        for (i in 1..7) {
-                                            val isSegActive = i <= activeSegments
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(6.mdp())
-                                                    .clip(CircleShape)
-                                                    .background(if (isSegActive) Color(0xFFFC982C) else Color.White.copy(alpha = 0.14f))
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Text(
-                                        text = "Solve today's puzzle to keep it",
-                                        style = ColorLinkTheme.typography.bodyMd.copy(fontSize = 11.5.msp()),
-                                        color = NeonGlass.TextMuted,
-                                        maxLines = 2,
-                                        softWrap = true
+                            Text(
+                                text = "${state.streakDays}",
+                                style = ColorLinkTheme.typography.number.copy(fontSize = 26.msp()),
+                                color = NeonGlass.TextStrong
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.mdp()))
+
+                        Text(
+                            text = "Day streak",
+                            style = ColorLinkTheme.typography.titleMd,
+                            color = NeonGlass.TextStrong
+                        )
+
+                        Spacer(modifier = Modifier.height(2.mdp()))
+
+                        if (state.isDailyPuzzleSolved) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.mdp()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 4.mdp())
+                            ) {
+                                val activeSegments = minOf(state.streakDays, 7)
+                                for (i in 1..7) {
+                                    val isSegActive = i <= activeSegments
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(6.mdp())
+                                            .clip(CircleShape)
+                                            .background(if (isSegActive) Color(0xFFFC982C) else Color.White.copy(alpha = 0.14f))
                                     )
                                 }
                             }
+                        } else {
+                            Text(
+                                text = "Solve today to keep it",
+                                style = ColorLinkTheme.typography.bodyMd.copy(
+                                    fontSize = 11.5.msp(),
+                                    lineHeight = 14.95.msp()
+                                ),
+                                color = NeonGlass.TextMuted,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
