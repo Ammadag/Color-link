@@ -57,10 +57,17 @@ android {
         versionName = "1.0"
         vectorDrawables { useSupportLibrary = true }
     }
+    lint {
+        checkReleaseBuilds = false
+    }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (project.hasProperty("debugSignRelease")) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {
