@@ -141,7 +141,7 @@ Implement `IosScheduleNotificationsUseCase` with `UNUserNotificationCenter`:
 
 ---
 
-### T7 — Release build ready for testing · Status: READY
+### T7 — Release build ready for testing · Status: DONE (2086f80)
 
 1. In `app/build.gradle.kts` release: `isMinifyEnabled = true`, `isShrinkResources = true`.
 2. `app/proguard-rules.pro`: keep rules for kotlinx.serialization (keep `@Serializable` classes and their
