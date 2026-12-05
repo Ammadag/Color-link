@@ -156,7 +156,7 @@ Implement `IosScheduleNotificationsUseCase` with `UNUserNotificationCenter`:
 
 ---
 
-### T8 — Accessibility pass · Status: READY
+### T8 — Accessibility pass · Status: DONE (0a659ec)
 
 1. **Board:** one `semantics` node on `GameBoard`: `contentDescription` like "6 by 6 board, 2 of 5 links
    connected" (mixer levels add ", purple mixer filled" / "empty"), updated as the state changes.
