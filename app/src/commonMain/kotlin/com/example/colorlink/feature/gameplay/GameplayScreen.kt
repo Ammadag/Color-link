@@ -289,7 +289,7 @@ fun GameplayScreen(
                 exit = fadeOut(animationSpec = tween(200))
             ) {
                 LevelCompleteOverlay(
-                    packName = state.packTitle.ifEmpty { state.level?.packId ?: "PACK" },
+                    packTitle = state.packTitle.ifEmpty { state.level?.packId ?: "PACK" },
                     levelNumber = state.level?.number ?: 1,
                     stars = state.stars,
                     timeSeconds = state.timeSeconds,
@@ -306,6 +306,7 @@ fun GameplayScreen(
                     packBonusAwarded = state.packBonusAwarded,
                     hasNextLevel = state.nextLevelId != null,
                     isDaily = state.isDaily,
+                    onStarShown = { onIntent(GameplayIntent.StarShown) },
                     onNextLevel = { onIntent(GameplayIntent.LevelCompleteNextLevelClicked) },
                     onReplay = { onIntent(GameplayIntent.LevelCompleteReplayClicked) },
                     onLevels = { onIntent(GameplayIntent.LevelCompleteLevelsClicked) }
@@ -682,7 +683,7 @@ private fun GameplayToolDock(
 
 @Composable
 private fun LevelCompleteOverlay(
-    packName: String,
+    packTitle: String,
     levelNumber: Int,
     stars: Int,
     timeSeconds: Int,
@@ -700,6 +701,7 @@ private fun LevelCompleteOverlay(
     totalCoins: Int = 0,
     hasNextLevel: Boolean,
     isDaily: Boolean = false,
+    onStarShown: () -> Unit = {},
     onNextLevel: () -> Unit,
     onReplay: () -> Unit,
     onLevels: () -> Unit
@@ -731,7 +733,7 @@ private fun LevelCompleteOverlay(
                         .padding(top = 26.mdp(), start = 20.mdp(), end = 20.mdp(), bottom = 20.mdp()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val overline = if (isDaily) "DAILY · LEVEL $levelNumber" else "${packName.uppercase()} · LEVEL $levelNumber"
+                    val overline = if (isDaily) "DAILY · LEVEL $levelNumber" else "${packTitle.uppercase()} · LEVEL $levelNumber"
                     Text(
                         text = overline,
                         style = ColorLinkTheme.typography.labelSm,
@@ -757,7 +759,8 @@ private fun LevelCompleteOverlay(
                                 title = "Solved",
                                 subLine = "board full",
                                 earned = stars >= 1,
-                                delayMs = 0
+                                delayMs = 0,
+                                onStarShown = onStarShown
                             )
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -765,7 +768,8 @@ private fun LevelCompleteOverlay(
                                 title = "Fast",
                                 subLine = "${formatTime(timeSeconds)} · par ${formatTime(parSeconds)}",
                                 earned = fast,
-                                delayMs = 120
+                                delayMs = 120,
+                                onStarShown = onStarShown
                             )
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -773,7 +777,8 @@ private fun LevelCompleteOverlay(
                                 title = "Perfect",
                                 subLine = "$moves · par $pairs",
                                 earned = perfect,
-                                delayMs = 240
+                                delayMs = 240,
+                                onStarShown = onStarShown
                             )
                         }
                     }
@@ -970,7 +975,8 @@ private fun StarBadgeItem(
     title: String,
     subLine: String,
     earned: Boolean,
-    delayMs: Int
+    delayMs: Int,
+    onStarShown: () -> Unit = {}
 ) {
     val scale = remember { androidx.compose.animation.core.Animatable(0.6f) }
     LaunchedEffect(Unit) {
@@ -979,6 +985,9 @@ private fun StarBadgeItem(
             targetValue = 1f,
             animationSpec = tween(120, easing = FastOutSlowInEasing)
         )
+        if (earned) {
+            onStarShown()
+        }
     }
 
     Column(

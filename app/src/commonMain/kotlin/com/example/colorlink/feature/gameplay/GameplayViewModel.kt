@@ -111,6 +111,7 @@ class GameplayViewModel(
                 state.value.level?.let { loadLevel(it.id) }
             }
             GameplayIntent.LevelCompleteLevelsClicked -> emitEvent(GameplayEvent.NavigateToLevelSelection)
+            GameplayIntent.StarShown -> audioController.playStar()
         }
     }
 
@@ -280,10 +281,11 @@ class GameplayViewModel(
                 }
 
                 is MoveResult.Completed -> {
-                    audioController.playPathConnect()
-                    hapticsController.vibrateLight()
                     updatedPaths = applyCutsUseCase(level, pathsAtStrokeStart, result.completedPath)
                     updatedPaths = updatedPaths + result.completedPath
+                    val completedCount = updatedPaths.count { it.isCompleted }
+                    audioController.playPathConnect(completedCount)
+                    hapticsController.vibrateLight()
                     val currentFilledMixers = GameplayValidator.filledMixerCount(level, updatedPaths)
                     if (currentFilledMixers > previousFilledMixerCount) {
                         hapticsController.vibrateLight()
@@ -415,7 +417,7 @@ class GameplayViewModel(
     }
 
     private fun undo() {
-        audioController.playButtonClick()
+        audioController.playUndo()
         hapticsController.vibrateLight()
         pathsAtStrokeStart = emptyList()
         if (history.isNotEmpty() && !state.value.isCompleted) {

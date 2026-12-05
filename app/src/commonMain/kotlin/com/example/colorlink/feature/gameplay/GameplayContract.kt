@@ -59,6 +59,7 @@ sealed interface GameplayIntent {
     data object LevelCompleteNextLevelClicked : GameplayIntent
     data object LevelCompleteReplayClicked : GameplayIntent
     data object LevelCompleteLevelsClicked : GameplayIntent
+    data object StarShown : GameplayIntent
 }
 
 sealed interface GameplayEvent {

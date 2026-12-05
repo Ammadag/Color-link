@@ -2,6 +2,7 @@ package com.example.colorlink.feature.gameplay
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import com.example.colorlink.core.audio.AudioController
 import com.example.colorlink.core.haptics.HapticsController
 import com.example.colorlink.domain.model.BoardPosition
 import com.example.colorlink.domain.model.Dot
@@ -61,6 +62,17 @@ class FakeHapticsController : HapticsController {
     var vibrateSuccessCount = 0
     override fun vibrateLight() { vibrateLightCount++ }
     override fun vibrateSuccess() { vibrateSuccessCount++ }
+}
+
+class FakeRecordingAudioController : AudioController {
+    val events = mutableListOf<String>()
+    override fun playPathStart() { events.add("tap") }
+    override fun playPathConnect(linkIndex: Int) { events.add("connect_$linkIndex") }
+    override fun playUndo() { events.add("undo") }
+    override fun playMixer() { events.add("mixer") }
+    override fun playLevelWin() { events.add("win") }
+    override fun playStar() { events.add("star") }
+    override fun playButtonClick() { events.add("click") }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -469,6 +481,62 @@ class GameplayViewModelTest {
             vm.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
 
             assertTrue(fakeHaptics.vibrateLightCount > hapticsBefore)
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test
+    fun audioControllerReceivesCorrectSequenceOfAudioEvents() = vmTest {
+        val fakeAudio = FakeRecordingAudioController()
+
+        val vm = GameplayViewModel(
+            levelRepository = levelRepository,
+            progressRepository = progressRepository,
+            startPathUseCase = startPathUseCase,
+            applyCutsUseCase = applyCutsUseCase,
+            validateMoveUseCase = validateMoveUseCase,
+            checkWinConditionUseCase = checkWinConditionUseCase,
+            calculateStarsUseCase = calculateStarsUseCase,
+            calculateParTimeUseCase = calculateParTimeUseCase,
+            calculateLevelScoreUseCase = calculateLevelScoreUseCase,
+            calculateLevelDifficultyUseCase = calculateLevelDifficultyUseCase,
+            updateLinkIqUseCase = updateLinkIqUseCase,
+            awardLevelCoinsUseCase = awardLevelCoinsUseCase,
+            awardPackBonusUseCase = awardPackBonusUseCase,
+            awardDailyPuzzleUseCase = awardDailyPuzzleUseCase,
+            buyHintUseCase = buyHintUseCase,
+            interpolateCellsUseCase = interpolateCellsUseCase,
+            useHintUseCase = useHintUseCase,
+            getHintUseCase = getHintUseCase,
+            saveLevelProgressUseCase = saveLevelProgressUseCase,
+            getNextLevelUseCase = getNextLevelUseCase,
+            getUserStatsUseCase = getUserStatsUseCase,
+            getSettingsUseCase = getSettingsUseCase,
+            settingsRepository = fakeSettingsRepo,
+            audioController = fakeAudio
+        )
+
+        try {
+            vm.handleIntent(GameplayIntent.LoadLevel("l1"))
+
+            // Start line 1 (Red) -> tap
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(0, 0)))
+            assertTrue(fakeAudio.events.contains("tap"))
+
+            // Complete line 1 -> connect_1
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(0, 1)))
+            assertTrue(fakeAudio.events.contains("connect_1"))
+
+            // Start & Complete line 2 (Blue) -> connect_2 & win
+            vm.handleIntent(GameplayIntent.StartPath(BoardPosition(1, 0)))
+            vm.handleIntent(GameplayIntent.DragTo(BoardPosition(1, 1)))
+            assertTrue(fakeAudio.events.contains("connect_2"))
+            assertTrue(fakeAudio.events.contains("win"))
+
+            // Undo -> undo
+            vm.handleIntent(GameplayIntent.Undo)
+            assertTrue(fakeAudio.events.contains("undo"))
         } finally {
             vm.viewModelScope.cancel()
         }
