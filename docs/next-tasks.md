@@ -30,7 +30,7 @@ earlier work (all its READY items are done); do not edit its items except the st
 
 ---
 
-### T1 — R15 leftovers · Status: READY
+### T1 — R15 leftovers · Status: DONE (7ecfdb0)
 
 Review of `2f4d512` (R15): points 1–7 are correct. Still missing:
 1. **Home — Daily and Streak cards** (R15.8): "Daily puzzle" still sits lower than "Day streak". Give both cards the
