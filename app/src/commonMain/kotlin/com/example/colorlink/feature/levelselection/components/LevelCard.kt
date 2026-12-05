@@ -48,7 +48,8 @@ fun LevelCard(
         // Locked Pack Tile
         GlassSurface(
             modifier = modifier.height(62.mdp()),
-            shape = shape
+            shape = shape,
+            blur = false
         ) {
             Box(
                 modifier = Modifier
@@ -69,6 +70,7 @@ fun LevelCard(
         GlassSurface(
             modifier = modifier.height(62.mdp()),
             shape = shape,
+            blur = false,
             onClick = { onClick(levelWithProgress.level.id) }
         ) {
             Column(
@@ -121,6 +123,7 @@ fun LevelCard(
             GlassSurface(
                 modifier = Modifier.fillMaxSize(),
                 shape = shape,
+                blur = false,
                 onClick = { onClick(levelWithProgress.level.id) }
             ) {
                 Row(
@@ -148,6 +151,7 @@ fun LevelCard(
         GlassSurface(
             modifier = modifier.height(62.mdp()),
             shape = shape,
+            blur = false,
             onClick = { onClick(levelWithProgress.level.id) }
         ) {
             Box(

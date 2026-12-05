@@ -208,7 +208,8 @@ private fun SettingsSection(
         )
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.mdp())
+            shape = RoundedCornerShape(24.mdp()),
+            blur = false
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 16.mdp()),

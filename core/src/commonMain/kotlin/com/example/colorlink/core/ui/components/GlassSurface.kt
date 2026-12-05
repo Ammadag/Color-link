@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -33,6 +34,7 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.mdp()),
     strong: Boolean = false,
+    blur: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
@@ -47,15 +49,7 @@ fun GlassSurface(
     )
 
     val hazeState = LocalHazeState.current
-
     val topAlpha = if (strong) 0.14f else 0.11f
-    val sheenBrush = Brush.linearGradient(
-        0f to Color.White.copy(alpha = topAlpha),
-        0.45f to Color.White.copy(alpha = 0.05f),
-        1.0f to Color.White.copy(alpha = 0.03f),
-        start = Offset.Zero,
-        end = Offset(300f, 800f)
-    )
 
     val borderBrush = Brush.verticalGradient(
         listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
@@ -73,7 +67,7 @@ fun GlassSurface(
             spotColor = Color(0xFF020512).copy(alpha = 0.75f)
         )
 
-    if (hazeState != null) {
+    if (blur && hazeState != null) {
         baseModifier = baseModifier.hazeEffect(
             state = hazeState,
             style = HazeStyle(
@@ -83,6 +77,8 @@ fun GlassSurface(
                 noiseFactor = 0.04f
             )
         )
+    } else {
+        baseModifier = baseModifier.background(Color(0xFF141A36).copy(alpha = 0.55f))
     }
 
     val clickableModifier = if (onClick != null) {
@@ -96,7 +92,19 @@ fun GlassSurface(
     Box(
         modifier = baseModifier
             .clip(shape)
-            .background(sheenBrush)
+            .drawWithCache {
+                val sheen = Brush.linearGradient(
+                    0f to Color.White.copy(alpha = topAlpha),
+                    0.45f to Color.White.copy(alpha = 0.05f),
+                    1.0f to Color.White.copy(alpha = 0.03f),
+                    start = Offset.Zero,
+                    end = Offset(size.width * 0.35f, size.height)
+                )
+                onDrawWithContent {
+                    drawRect(sheen)
+                    drawContent()
+                }
+            }
             .border(1.mdp(), borderBrush, shape)
             .then(clickableModifier),
         contentAlignment = contentAlignment,

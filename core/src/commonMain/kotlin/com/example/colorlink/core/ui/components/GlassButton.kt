@@ -70,6 +70,7 @@ fun GlassIconButton(
     GlassSurface(
         modifier = modifier.size(44.mdp()),
         shape = RoundedCornerShape(15.mdp()),
+        blur = false,
         contentAlignment = Alignment.Center,
         onClick = onClick
     ) {

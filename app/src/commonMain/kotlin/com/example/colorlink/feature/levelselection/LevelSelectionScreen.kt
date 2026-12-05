@@ -111,6 +111,7 @@ fun LevelSelectionScreen(
                                 } else Modifier
                             ),
                         shape = CircleShape,
+                        blur = false,
                         onClick = { onIntent(LevelSelectionIntent.PackSelected(pack.id)) }
                     ) {
                         Row(

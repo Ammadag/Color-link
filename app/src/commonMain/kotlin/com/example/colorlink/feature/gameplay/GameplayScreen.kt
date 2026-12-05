@@ -500,7 +500,8 @@ private fun GameplayStatusChip(
 
     GlassSurface(
         modifier = Modifier.height(36.mdp()),
-        shape = CircleShape
+        shape = CircleShape,
+        blur = false
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 14.mdp()),

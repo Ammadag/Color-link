@@ -53,6 +53,7 @@ fun CurrencyPill(
             .height(34.mdp())
             .semantics { this.contentDescription = description },
         shape = CircleShape,
+        blur = false,
         contentAlignment = Alignment.Center
     ) {
         Row(
