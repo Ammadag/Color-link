@@ -71,7 +71,7 @@ for mid/low-end phones.
 
 ---
 
-### T3 — Remove dead settings, respect the haptics setting · Status: READY
+### T3 — Remove dead settings, respect the haptics setting · Status: DONE (3699931)
 
 1. Settings has two controls that do nothing: **Language** (`onClick = { /* Show language selector */ }`; the app
    is English-only) and **Background Music** (there is no music). Remove both rows from `SettingsScreen` and their
