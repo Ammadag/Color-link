@@ -1,6 +1,6 @@
 # Color Link — Game Improvement Plan
 
-> ## ✅ STATUS: all items here are DONE — continue with **docs/next-tasks.md** (T1–T9)
+> ## ✅ STATUS: §0–§2b DONE — follow-up work in docs/next-tasks.md
 > Progress is tracked per item in its `Status:`. Never mark the whole plan as completed.
 
 Last updated: 2026-12-03 (review 2: R0–R4, F16, F20, F18 done; R5–R6 added from review)
